@@ -23,7 +23,7 @@
 | **Windows Setup Installer** | `2.84 MiB` | Standard desktop install with Start Menu shortcuts & data-safe uninstaller | [Download `SAKRYPT_1.0.0_x64-setup.exe`](https://github.com/codingstar24/SAKRYPT/raw/main/downloads/SAKRYPT_1.0.0_x64-setup.exe) |
 | **Standalone Desktop `.exe`** | `8.00 MiB` | Run directly with zero installation (`sakrypt-desktop.exe`) | [Download `sakrypt-desktop.exe`](https://github.com/codingstar24/SAKRYPT/raw/main/downloads/sakrypt-desktop.exe) |
 | **Portable USB Archive** | `3.54 MiB` | Run off a USB drive (`sakrypt.portable` included; keeps data beside `.exe`) | [Download `SAKRYPT-1.0.0-portable-win64.zip`](https://github.com/codingstar24/SAKRYPT/raw/main/downloads/SAKRYPT-1.0.0-portable-win64.zip) |
-| **SHA-256 Verification** | `278 B` | Verify download integrity locally (`Get-FileHash`) | [View `SHA256SUMS.txt`](./downloads/SHA256SUMS.txt) |
+| **SHA-256 Verification** | `282 B` | Verify download integrity locally (`Get-FileHash`) | [View `SHA256SUMS.txt`](./downloads/SHA256SUMS.txt) |
 
 > [!IMPORTANT]
 > **Experimental Cryptography Notice:** SAKRYPT composes audited Rust implementations of `ML-KEM-1024`, `ML-DSA-87`, `XChaCha20-Poly1305 secretstream`, `HKDF-SHA-256`, `AES-256-KW`, and `Argon2id v0x13` into custom desktop containers (`.sak`, `.sakvault`, `.sakkey`, `.saksig`, `.sakpub`). This software is **unaudited by an independent third party** — read [docs/security-limitations.md](./docs/security-limitations.md) before relying on it for high-stakes workloads.
