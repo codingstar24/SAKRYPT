@@ -12,6 +12,7 @@
 *.sak.tmp
 *.sakvault.tmp
 *.log
+*.tsbuildinfo
 .sakrypt-test-*
 coverage/
 playwright-report/

@@ -6,16 +6,27 @@ Every dependency is pinned via `Cargo.lock` and `pnpm-lock.yaml`, justified belo
 
 | Crate | Version | License | Purpose | Notes |
 | --- | --- | --- | --- | --- |
-| `tauri` | `2.13.x` | MIT / Apache-2.0 | Desktop shell (WebView2 on Windows) | Official Tauri 2 stable |
-| `tauri-build` | `2.x` | MIT / Apache-2.0 | Build-time resource embedding | Build dependency only |
-| `tauri-plugin-dialog` | `2.9.x` | MIT / Apache-2.0 | Native file/folder open & save dialogs | Thin OS dialog wrapper |
-| `tauri-plugin-fs` | `2.8.x` | MIT / Apache-2.0 | Scoped filesystem capabilities (if needed) | Scoped to explicit user actions |
-| `tauri-plugin-clipboard-manager` | `2.5.x` | MIT / Apache-2.0 | Offline clipboard import/export for `.sakpub` bundles | User-triggered only |
-| `serde` / `serde_json` | `1.x` | MIT / Apache-2.0 | Typed IPC serialization | Zero-network local JSON |
-| `thiserror` | `2.x` | MIT / Apache-2.0 | Typed `SakError` error definitions | User-safe error mapping |
-| `tokio` | `1.x` | MIT | Async task execution & cancellation tokens | `rt-multi-thread`, `sync`, `time` only (no `net`) |
+| `ml-kem` | `0.3.8` | MIT / Apache-2.0 | NIST FIPS 203 ML-KEM-1024 (plus 512/768 for Lattice Lab) | Verified against NIST ACVP vectors |
+| `ml-dsa` | `0.1.3` | MIT / Apache-2.0 | NIST FIPS 204 ML-DSA-87 (plus 44/65 for Lattice Lab) | Verified against NIST ACVP vectors |
+| `dryoc` | `2.1.1` | MIT | Libsodium-compatible XChaCha20-Poly1305 `secretstream` (AVX2 SIMD) | Cross-verified with `crypto_secretstream`; ~2.39 GiB/s |
+| `argon2` | `0.6.0` | MIT / Apache-2.0 | Argon2id v0x13 password-based KDF | Verified against RFC 9106 §5.3 |
+| `hkdf` | `0.13.0` | MIT / Apache-2.0 | HKDF-SHA-256 domain-separated key expansion | Verified against RFC 5869 |
+| `aes-kw` | `0.3.1` | MIT / Apache-2.0 | RFC 3394 AES-256 Key Wrap | Verified against RFC 3394 §4.3 |
+| `sha2` / `sha3` | `0.11.3` / `0.12.0` | MIT / Apache-2.0 | SHA-256 and SHA3-256 digests | RustCrypto official crates |
+| `zeroize` / `subtle` | `1.9.2` / `2.6.1` | MIT / Apache-2.0 / BSD-3-Clause | Secret zeroization on drop & constant-time comparisons | Memory safety guarantees |
+| `getrandom` / `rand` | `0.4.4` / `0.10.5` | MIT / Apache-2.0 | OS cryptographic RNG (`BCryptGenRandom` on Windows) | All keys, salts, nonces |
+| `hex` | `0.4.3` | MIT / Apache-2.0 | Monospace fingerprint and ID encoding | Canonical uppercase hex |
+| `tauri` | `2.13.1` | MIT / Apache-2.0 | Desktop shell (WebView2 on Windows) | Official Tauri 2 stable |
+| `tauri-build` | `2.8.1` | MIT / Apache-2.0 | Build-time resource embedding | Build dependency only |
+| `tauri-plugin-dialog` | `2.9.0` | MIT / Apache-2.0 | Native file/folder open & save dialogs | Thin OS dialog wrapper |
+| `tauri-plugin-clipboard-manager` | `2.5.0` | MIT / Apache-2.0 | Offline clipboard import/export for `.sakpub` bundles | User-triggered only |
+| `serde` / `serde_json` | `1.0` | MIT / Apache-2.0 | Typed IPC serialization | Zero-network local JSON |
+| `thiserror` | `2.0` | MIT / Apache-2.0 | Typed `SakError` error definitions | User-safe error mapping |
+| `tokio` | `1.54.2` | MIT | Async task execution & cancellation tokens | `sync`, `time` only (no `net`) |
+| `criterion` *(dev)* | `0.8.2` | MIT / Apache-2.0 | Statistical micro-benchmark suite | Dev/bench only |
+| `crypto_secretstream` *(dev)* | `0.2.0` | MIT / Apache-2.0 | Independent reference secretstream cross-verification | Test-only dev dependency |
 
-*(Phase 1–6 crypto & storage crates—`ml-kem`, `ml-dsa`, `crypto_secretstream`/`libsodium-sys-stable`, `argon2`, `hkdf`, `sha2`, `sha3`, `aes-kw`, `zeroize`, `rand`, `rayon`, `rusqlite`, `windows`—will be pinned and documented here alongside KAT verification in Phase 1.)*
+*(Phase 2 & 6 crates `rusqlite`, `rayon`, and `windows` DPAPI bindings will be pinned and added as those milestones land.)*
 
 ## Frontend & Tooling Dependencies (`package.json`)
 

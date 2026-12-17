@@ -4,7 +4,12 @@
 //! storage protection, `.sak` / `.sakvault` containers, and local metadata
 //! persistence reside strictly inside this crate.
 
+pub mod envelope;
 pub mod error;
+pub mod kdf;
+pub mod lab_bench;
+pub mod pqc;
+pub mod stream;
 
 use std::path::{Path, PathBuf};
 
@@ -60,6 +65,10 @@ pub fn runtime_info(data_dir: &Path, portable_mode: bool) -> SystemRuntimeInfo {
 /// by an interrupted operation (§8.6, §5 P12).
 ///
 /// Returns the count of cleaned temporary artifacts.
+///
+/// # Errors
+///
+/// Returns [`SakErrorCode::EIo`] if directory traversal or removal fails.
 pub fn sweep_stale_temp_files(dir: &Path) -> SakResult<usize> {
     if !dir.exists() {
         return Ok(0);

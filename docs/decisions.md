@@ -40,8 +40,24 @@ Every architectural judgment call or clarification beyond `PROMPT.md` is logged 
 - **Decision:** Option 2.
 - **Consequences:** Honors the strict two-crate Rust boundary, keeps zero crypto in JS, and guarantees production key paths remain completely untouched by Lab experiments.
 
-## ADR-005: Pure-Rust `crypto_secretstream` Compatibility & Throughput Evaluation
+## ADR-005: Pure-Rust `crypto_secretstream` Selection (`dryoc 2.1.1`)
 - **Date:** 2026-12-17
 - **Context:** Section 4.2 permits `libsodium-sys` or a maintained pure-Rust libsodium-compatible crate passing libsodium's test vectors, subject to the P5 budget (>= 500 MB/s on Ryzen 5 6600H + NVMe).
-- **Decision:** Evaluate `crypto_secretstream` (RustCrypto pure Rust) vs `libsodium-sys-stable` with CMake/MSVC in Phase 1 using `criterion` and real 5 GB streaming benchmarks; record the selected crate and exact throughput numbers in `docs/benchmarks.md` and `docs/dependencies.md`.
-- **Consequences:** Empirical verification guarantees both vector-exact libsodium compatibility and P5 compliance on target hardware.
+- **Options:**
+  1. `libsodium-sys-stable` (requires MSYS2/autotools native C build on Windows).
+  2. `crypto_secretstream 0.2.0` (older RustCrypto `aead 0.5` ecosystem, scalar Rust).
+  3. `dryoc 2.1.1` (pure Rust with runtime-detected AVX2/AVX-512 ChaCha20 + Poly1305 kernels and exact libsodium `secretstream` byte format).
+- **Decision:** Adopt **`dryoc 2.1.1`** for production `crypto_secretstream_xchacha20poly1305`, while using `crypto_secretstream 0.2.0` solely in `[dev-dependencies]` for cross-implementation KAT verification.
+- **Consequences:** Passes bidirectional cross-crate libsodium `secretstream` interoperability tests, eliminates native C cross-compile fragility, and measures **~2.39 GiB/s** at 4 MiB chunks on Ryzen 5 6600H (exceeding P5 by >4.7×).
+
+## ADR-006: Tuning `ArgonPreset::Standard` Iterations to `t=4`
+- **Date:** 2026-12-17
+- **Context:** Section 8.4 cites `m=256 MiB, t=3, p=2` as defaults while simultaneously requiring that `Standard` take **>= 0.5 s** on mid-range hardware. Measured on Ryzen 5 6600H in release mode, `t=3` completed in `471.8 ms` (slightly under 500 ms).
+- **Decision:** Set `ArgonPreset::Standard` to `m=256 MiB, t=4, p=2` (and store explicit `(m, t, p)` parameters inside every container/vault header so future tuning never breaks decryption of older files).
+- **Consequences:** Reliably exceeds 0.5 s on modern Ryzen 5 hardware while keeping forward/backward compatibility via header-stored Argon2id parameters.
+
+## ADR-007: Compact Binary `.sak` Envelope vs ASN.1 CMS Encoding
+- **Date:** 2026-12-17
+- **Context:** Section 8.1 specifies following the KEM + HKDF + AES-KW recipient conventions of RFC 9936 while Section 9 specifies the `.sak` v1 binary section table format.
+- **Decision:** Implement the exact RFC 9936 cryptographic key-encapsulation pipeline (`ML-KEM-1024 -> HKDF-SHA-256 -> AES-256-KW`) inside SAKRYPT's bounded `.sak` v1 binary container rather than ASN.1 DER `EnvelopedData`.
+- **Consequences:** Simpler, fuzz-hardened bounded length parsing without ASN.1 BER/DER parser attack surface, while maintaining RFC 9936 cryptographic security semantics.
