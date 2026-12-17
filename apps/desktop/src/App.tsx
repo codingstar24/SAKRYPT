@@ -1,14 +1,17 @@
 import { lazy, Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { FileCheck2, KeyRound, Lock, Unlock, Vault } from "lucide-react";
+import { KeyRound, Vault } from "lucide-react";
 import { Card, Skeleton } from "@/components";
 import { AppShell } from "@/layouts/AppShell";
+import { DecryptPage } from "@/pages/DecryptPage";
+import { EncryptPage } from "@/pages/EncryptPage";
 import { ModuleViewPage } from "@/pages/ModuleViewPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { RecipientsPage } from "@/pages/RecipientsPage";
 import { SakIdPage } from "@/pages/SakIdPage";
 import { SecurityAuditPage } from "@/pages/SecurityAuditPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { SignaturesPage } from "@/pages/SignaturesPage";
 
 const LatticeLabPage = lazy(() => import("@/pages/LatticeLabPage"));
 
@@ -29,32 +32,8 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<OverviewPage />} />
         <Route path="/sak-id" element={<SakIdPage />} />
-        <Route
-          path="/encrypt"
-          element={
-            <ModuleViewPage
-              title="Encrypt"
-              description="Protect files and folders with XChaCha20-Poly1305 secretstream and ML-KEM-1024 or Argon2id."
-              milestoneLabel="Phase 3–5"
-              icon={<Lock size={24} strokeWidth={1.6} />}
-              emptyTitle="Encryption stepper arrives after core Phase 1–4"
-              emptyDescription="Streaming chunk encryption, multi-recipient key wrapping, and Privacy Mode are wired here once sakrypt-core passes its KAT and 10 GB RSS gates."
-            />
-          }
-        />
-        <Route
-          path="/decrypt"
-          element={
-            <ModuleViewPage
-              title="Decrypt"
-              description="Inspect .sak packages, verify sender ML-DSA-87 signatures, and restore authenticated data."
-              milestoneLabel="Phase 3–5"
-              icon={<Unlock size={24} strokeWidth={1.6} />}
-              emptyTitle="Decryption center arrives after core Phase 1–4"
-              emptyDescription="Strict authenticate-before-expose streaming decryption and eligible local identity detection will activate here."
-            />
-          }
-        />
+        <Route path="/encrypt" element={<EncryptPage />} />
+        <Route path="/decrypt" element={<DecryptPage />} />
         <Route
           path="/vaults"
           element={
@@ -82,19 +61,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route
-          path="/signatures"
-          element={
-            <ModuleViewPage
-              title="Signatures"
-              description="Create and verify ML-DSA-87 detached (.saksig) and embedded package signatures."
-              milestoneLabel="Phase 3–5"
-              icon={<FileCheck2 size={24} strokeWidth={1.6} />}
-              emptyTitle="SAK Signature arrives in Phase 3–5"
-              emptyDescription="Distinguishes Valid + Verified, Valid Math + Unverified Identity, and Invalid / Tampered outcomes."
-            />
-          }
-        />
+        <Route path="/signatures" element={<SignaturesPage />} />
         <Route path="/security-audit" element={<SecurityAuditPage />} />
         <Route
           path="/lattice-lab"

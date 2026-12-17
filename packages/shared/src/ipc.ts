@@ -275,3 +275,36 @@ export const LabBenchmarkResultSchema = z.object({
   timestamp: z.string(),
 });
 export type LabBenchmarkResult = z.infer<typeof LabBenchmarkResultSchema>;
+
+export const InputPathSummarySchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  kind: z.enum(["file", "folder"]),
+  fileCount: z.number().int().nonnegative(),
+  totalBytes: z.number().nonnegative(),
+});
+export type InputPathSummary = z.infer<typeof InputPathSummarySchema>;
+
+export const SakSigFileSchema = z.object({
+  schema: z.literal("SAKRYPT-SAKSIG-V1"),
+  algorithm: z.literal("ML-DSA-87"),
+  targetFileName: z.string(),
+  targetSizeBytes: z.number().nonnegative(),
+  targetSha256Hex: z.string(),
+  signedAt: z.string(),
+  signerFingerprint: z.string(),
+  signerVkB64: z.string(),
+  signatureB64: z.string(),
+});
+export type SakSigFile = z.infer<typeof SakSigFileSchema>;
+
+export const OfflineUpdateCheckResultSchema = z.object({
+  valid: z.boolean(),
+  currentVersion: z.string(),
+  packageVersion: z.string(),
+  isNewer: z.boolean(),
+  installerSha256Hex: z.string(),
+  releaseNotes: z.string(),
+  message: z.string(),
+});
+export type OfflineUpdateCheckResult = z.infer<typeof OfflineUpdateCheckResultSchema>;

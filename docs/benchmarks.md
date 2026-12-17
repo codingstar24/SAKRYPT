@@ -6,20 +6,20 @@ Reference target hardware: **AMD Ryzen 5 6600H (6C/12T, 7.19 GB usable RAM), Win
 
 ## Performance Budget Tracker (§5)
 
-| # | Metric | Budget | Phase 0 (Measured) | Phase 1 (Crypto Core) | Phase 4 (Streaming Core) | Phase 5 / 8 |
+| # | Metric | Budget | Phase 0 (Measured) | Phase 1 (Crypto Core) | Phase 4 (Streaming Core) | Phase 5 (Core UI) |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | NSIS Installer size | ≤ 25 MB (target ~15 MB) | **1.71 MiB** (`1,796,003 B`) | — | — | *Pending Phase 5 / 8* |
-| P2 | Cold start → interactive | ≤ 1.5 s (10-run median) | **107 ms** (first run 476 ms) | — | — | *Pending Phase 5 / 8* |
-| P3 | Idle RAM (dashboard open) | ≤ 120 MB (target 50–100 MB) | *Pending Phase 5* | — | — | *Pending Phase 5 / 8* |
-| P4 | Encryption RSS overhead (≥ 10 GB) | ≤ 96 MB above baseline | *Pending Phase 4* | — | **+48.3 MiB** (`5.2 -> 53.5 MiB` on `10 GiB` sparse file) | *Pending Phase 8* |
-| P5 | XChaCha20-Poly1305 throughput | ≥ 500 MB/s NVMe / ≥ 250 MB/s SATA | — | **2.39 GiB/s** enc / **2.42 GiB/s** dec (Criterion 4 MiB) | **413.3 MB/s** enc / **463.9 MB/s** dec (512 MiB disk SLC cache); **139.6 MB/s** enc / **86.0 MB/s** dec (5 GB sustained on 96%-full QLC NAND) | *Pending Phase 8* |
-| P6 | Idle CPU | ~0% | *Pending Phase 5* | — | — | *Pending Phase 5 / 8* |
-| P7 | UI frame rate (10k row list) | 60 fps | *Pending Phase 5* | — | — | *Pending Phase 5 / 8* |
-| P8 | Input feedback latency | < 100 ms | *Pending Phase 5* | — | — | *Pending Phase 5 / 8* |
-| P9 | IPC progress event rate | ≤ 10 Hz | — | — | **≤ 10 Hz** enforced (`>= 100 ms` gate in `container.rs`) | *Pending Phase 5* |
-| P10 | Initial JS bundle (gzipped) | ≤ 250 KB | **90.43 KB** *(Phase 2: 100.37 KB)* | — | — | *Pending Phase 5 / 8* |
-| P11 | Background footprint | Single process + WebView2 | *Pending Phase 5* | — | — | *Pending Phase 5 / 8* |
-| P12 | Temp disk during decrypt | ≤ 1× payload, atomic rename | — | — | **≤ 1× payload**, crash-kill + cancel + sweep verified | *Pending Phase 8* |
+| P1 | NSIS Installer size | ≤ 25 MB (target ~15 MB) | **1.71 MiB** (`1,796,003 B`) | — | — | **2.75 MiB** (`2,878,407 B`) |
+| P2 | Cold start → interactive | ≤ 1.5 s (10-run median) | **107 ms** (first run 476 ms) | — | — | **51 ms** median (`[417, 341, 50, 51, 56, 51, 55, 50, 50, 50]`) |
+| P3 | Idle RAM (dashboard open) | ≤ 120 MB (target 50–100 MB) | *Pending Phase 5* | — | — | Host: **29.48 MiB WS** (**5.72 MiB Private**); WebView2 `159.0` tree (6 helpers incl. GPU): **422.52 MiB** total private |
+| P4 | Encryption RSS overhead (≥ 10 GB) | ≤ 96 MB above baseline | *Pending Phase 4* | — | **+48.3 MiB** (`5.2 -> 53.5 MiB` on `10 GiB` sparse file) | Inherited from core |
+| P5 | XChaCha20-Poly1305 throughput | ≥ 500 MB/s NVMe / ≥ 250 MB/s SATA | — | **2.39 GiB/s** enc / **2.42 GiB/s** dec (Criterion 4 MiB) | **413.3 MB/s** enc / **463.9 MB/s** dec (512 MiB disk SLC cache); **139.6 MB/s** enc / **86.0 MB/s** dec (5 GB sustained on 96%-full QLC NAND) | Inherited from core |
+| P6 | Idle CPU | ~0% | *Pending Phase 5* | — | — | **0.000 s** CPU delta over 2 s idle (`~0%`) |
+| P7 | UI frame rate (10k row list) | 60 fps | *Pending Phase 5* | — | — | `VirtualList` O(1) DOM window verified (`< 30` nodes rendered for `10,000` rows) |
+| P8 | Input feedback latency | < 100 ms | *Pending Phase 5* | — | — | Immediate sync UI response + GPU CSS `scaleX` transitions |
+| P9 | IPC progress event rate | ≤ 10 Hz | — | — | **≤ 10 Hz** enforced (`>= 100 ms` gate in `container.rs`) | Verified via `sakrypt://job-progress` listener |
+| P10 | Initial JS bundle (gzipped) | ≤ 250 KB | **90.43 KB** *(Phase 2: 100.37 KB)* | — | — | **116.19 KB** (`react-vendor` 53.84 KB + `index` 62.35 KB) |
+| P11 | Background footprint | Single process + WebView2 | *Pending Phase 5* | — | — | `1` `sakrypt-desktop.exe` host + standard Edge WebView2 `159.0` sandbox helpers |
+| P12 | Temp disk during decrypt | ≤ 1× payload, atomic rename | — | — | **≤ 1× payload**, crash-kill + cancel + sweep verified | Startup staging sweep wired |
 
 ## Phase 4 End-to-End Container Benchmarks (`sakrypt-cli bench-container`, Release)
 

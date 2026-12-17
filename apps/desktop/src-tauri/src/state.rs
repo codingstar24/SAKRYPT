@@ -1,8 +1,9 @@
 //! Runtime state held by the Tauri desktop host.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use sakrypt_core::identity::IdentityManager;
 use sakrypt_core::{SakError, SakErrorCode, SakResult};
@@ -17,6 +18,8 @@ pub struct AppState {
     pub minimize_to_tray: AtomicBool,
     /// Synchronized handle to the local SQLite + DPAPI identity/contact manager.
     identity_mgr: Mutex<IdentityManager>,
+    /// Active streaming job cancellation tokens keyed by `jobId`.
+    active_jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl AppState {
@@ -27,11 +30,14 @@ impl AppState {
     /// Returns [`SakError`] if SQLite or DPAPI directories cannot be initialized.
     pub fn new(data_dir: PathBuf, portable_mode: bool) -> SakResult<Self> {
         let mgr = IdentityManager::open(&data_dir)?;
+        let initial_tray =
+            sakrypt_core::ops::load_settings(mgr.db()).is_ok_and(|s| s.minimize_to_tray_on_close);
         Ok(Self {
             data_dir,
             portable_mode,
-            minimize_to_tray: AtomicBool::new(false),
+            minimize_to_tray: AtomicBool::new(initial_tray),
             identity_mgr: Mutex::new(mgr),
+            active_jobs: Mutex::new(HashMap::new()),
         })
     }
 
@@ -51,6 +57,34 @@ impl AppState {
             )
         })?;
         f(&guard)
+    }
+
+    /// Registers a background job cancellation token under `job_id`.
+    pub fn register_job(&self, job_id: &str) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        if let Ok(mut map) = self.active_jobs.lock() {
+            map.insert(job_id.to_string(), Arc::clone(&flag));
+        }
+        flag
+    }
+
+    /// Removes a completed job cancellation handle.
+    pub fn finish_job(&self, job_id: &str) {
+        if let Ok(mut map) = self.active_jobs.lock() {
+            map.remove(job_id);
+        }
+    }
+
+    /// Signals cooperative cancellation on a running job, returning true if found.
+    #[must_use]
+    pub fn cancel_job(&self, job_id: &str) -> bool {
+        if let Ok(map) = self.active_jobs.lock()
+            && let Some(flag) = map.get(job_id)
+        {
+            flag.store(true, Ordering::SeqCst);
+            return true;
+        }
+        false
     }
 
     /// Reads whether closing the window should hide to the system tray.

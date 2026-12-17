@@ -12,6 +12,7 @@ pub mod error;
 pub mod identity;
 pub mod kdf;
 pub mod lab_bench;
+pub mod ops;
 pub mod pqc;
 pub mod sakpub;
 pub mod signatures;
@@ -21,6 +22,7 @@ use std::path::{Path, PathBuf};
 
 pub use error::{SakError, SakErrorCode, SakResult};
 use serde::{Deserialize, Serialize};
+pub use zeroize::Zeroizing;
 
 /// Active production cryptographic profile identifier (§8.1).
 pub const PRODUCTION_PROFILE_ID: &str = "PQ1";

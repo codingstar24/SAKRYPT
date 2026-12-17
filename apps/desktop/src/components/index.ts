@@ -13,7 +13,9 @@ export {
 export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export { OfflineDocsModal } from "./OfflineDocsModal";
+export { OnboardingModal } from "./OnboardingModal";
 export { PasswordStrengthMeter, type PasswordStrengthMeterProps } from "./PasswordStrengthMeter";
+export { AnimatedSuccessCheckmark, ProgressMeter, type ProgressMeterProps } from "./ProgressMeter";
 export { QrExportModal, type QrExportModalProps } from "./QrExportModal";
 export {
   SegmentedControl,
@@ -23,3 +25,4 @@ export {
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { ToastContainer } from "./ToastContainer";
 export { Tooltip, type TooltipProps } from "./Tooltip";
+export { VirtualList, type VirtualListProps } from "./VirtualList";

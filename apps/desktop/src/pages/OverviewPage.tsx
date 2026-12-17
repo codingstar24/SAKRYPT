@@ -1,25 +1,33 @@
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
+  FileCheck2,
   Fingerprint,
   KeyRound,
   Lock,
   ShieldCheck,
+  Trash2,
   Unlock,
   Vault,
 } from "lucide-react";
-import { Badge, Banner, Button, Card, EmptyState, Skeleton, Tooltip } from "@/components";
+import { Badge, Banner, Button, Card, EmptyState, Skeleton, Tooltip, VirtualList } from "@/components";
 import { PageHeader } from "@/components/PageHeader";
+import { clearOperations } from "@/services/tauri";
 import { useAppStore } from "@/stores/appStore";
 import { useIdentityStore } from "@/stores/identityStore";
+import { useToastStore } from "@/stores/toastStore";
+import { formatBytes, formatUtcShort } from "@/utils/format";
 
 export function OverviewPage() {
   const navigate = useNavigate();
   const runtimeInfo = useAppStore((s) => s.runtimeInfo);
   const openDocs = useAppStore((s) => s.openDocs);
+  const recentOperations = useAppStore((s) => s.recentOperations);
+  const setRecentOperations = useAppStore((s) => s.setRecentOperations);
   const identities = useIdentityStore((s) => s.identities);
   const contacts = useIdentityStore((s) => s.contacts);
   const activeIdentityId = useIdentityStore((s) => s.activeIdentityId);
+  const pushToast = useToastStore((s) => s.push);
 
   const activeIdentity =
     identities.find((i) => i.id === activeIdentityId && !i.archived) ??
@@ -134,7 +142,7 @@ export function OverviewPage() {
         <div className="grid-2">
           <Card
             title="Quick Actions"
-            subtitle="Keyboard shortcuts stay active across every screen"
+            subtitle="Keyboard shortcuts stay active across every screen — drop files anywhere"
           >
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
               <Button variant="secondary" icon={<Lock size={15} />} onClick={() => navigate("/encrypt")}>
@@ -143,26 +151,91 @@ export function OverviewPage() {
               <Button variant="secondary" icon={<Unlock size={15} />} onClick={() => navigate("/decrypt")}>
                 Decrypt (Ctrl+D)
               </Button>
+              <Button variant="secondary" icon={<FileCheck2 size={15} />} onClick={() => navigate("/signatures")}>
+                Signatures
+              </Button>
               <Button variant="secondary" icon={<Vault size={15} />} onClick={() => navigate("/vaults")}>
                 Vaults
               </Button>
               <Button variant="secondary" icon={<KeyRound size={15} />} onClick={() => navigate("/key-guardian")}>
                 Key Guardian
               </Button>
+              <Button variant="secondary" icon={<Fingerprint size={15} />} onClick={() => navigate("/sak-id")}>
+                SAK IDs
+              </Button>
             </div>
           </Card>
 
-          <Card title="Recent Operations" subtitle="Sanitized local history (filenames excluded)">
-            <EmptyState
-              icon={<ShieldCheck size={24} strokeWidth={1.6} />}
-              title="No local operations recorded yet"
-              description="Once you create a SAK ID and encrypt or verify files, sanitized timestamps and sizes appear here."
-              action={
-                <Button size="sm" variant="secondary" icon={<Fingerprint size={14} />} onClick={() => navigate("/sak-id")}>
-                  Go to SAK ID
+          <Card
+            title="Recent Operations"
+            subtitle="Sanitized local history (Privacy Mode scrubs file names)"
+            action={
+              recentOperations.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<Trash2 size={13} />}
+                  onClick={() =>
+                    void clearOperations().then(() => {
+                      setRecentOperations([]);
+                      pushToast({ tone: "info", title: "History cleared" });
+                    })
+                  }
+                >
+                  Clear
                 </Button>
-              }
-            />
+              ) : undefined
+            }
+          >
+            {recentOperations.length === 0 ? (
+              <EmptyState
+                icon={<ShieldCheck size={24} strokeWidth={1.6} />}
+                title="No local operations recorded yet"
+                description="Once you encrypt, decrypt, sign, or verify packages, sanitized timestamps and sizes appear here."
+                action={
+                  <Button size="sm" variant="secondary" icon={<Fingerprint size={14} />} onClick={() => navigate("/sak-id")}>
+                    Go to SAK ID
+                  </Button>
+                }
+              />
+            ) : (
+              <VirtualList
+                items={recentOperations}
+                rowHeight={52}
+                height={220}
+                ariaLabel="Recent sanitized operations"
+                getKey={(item) => item.id}
+                renderRow={(item) => (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      borderBottom: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 500, fontSize: "0.875rem" }}>{item.sanitizedSummary}</div>
+                      <div className="text-caption tnum">
+                        {formatUtcShort(item.timestamp)} · {formatBytes(item.sizeBytes)}
+                      </div>
+                    </div>
+                    <Badge
+                      tone={
+                        item.outcome === "success"
+                          ? "success"
+                          : item.outcome === "cancelled"
+                            ? "warning"
+                            : "danger"
+                      }
+                    >
+                      {item.outcome}
+                    </Badge>
+                  </div>
+                )}
+              />
+            )}
           </Card>
         </div>
       </div>

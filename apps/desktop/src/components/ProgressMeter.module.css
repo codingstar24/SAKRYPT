@@ -1,0 +1,82 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.checkSvg {
+  width: 44px;
+  height: 44px;
+}
+
+.checkCircle {
+  stroke: var(--success);
+  stroke-width: 2.2;
+  fill: none;
+  stroke-dasharray: 126;
+  stroke-dashoffset: 126;
+  animation: sak-stroke-circle 360ms var(--ease-out-expo) forwards;
+}
+
+.checkPath {
+  stroke: var(--success);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: sak-stroke-check 260ms var(--ease-out-expo) 180ms forwards;
+}
+
+@keyframes sak-stroke-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sak-stroke-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+  .checkCircle,
+  .checkPath {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,17 +1,37 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { readText as readClipboardText, writeText as writeClipboardText } from "@tauri-apps/plugin-clipboard-manager";
 import {
+  AppSettingsSchema,
   ContactRecordSchema,
   ExportIdentityBundlesSchema,
   ImportContactOutcomeSchema,
+  InputPathSummarySchema,
+  JobProgressEventSchema,
+  OfflineUpdateCheckResultSchema,
+  OperationHistoryItemSchema,
+  PackageInspectionSchema,
   SakIdentitySummarySchema,
+  SakSigFileSchema,
+  SignatureVerificationResultSchema,
   SystemRuntimeInfoSchema,
+  type AppSettings,
   type ContactRecord,
+  type DecryptRequest,
+  type EncryptRequest,
   type ExportIdentityBundles,
   type ImportContactOutcome,
+  type InputPathSummary,
+  type JobProgressEvent,
+  type OfflineUpdateCheckResult,
+  type OperationHistoryItem,
+  type PackageInspection,
   type SakIdentitySummary,
+  type SakSigFile,
+  type SignatureVerificationResult,
   type SystemRuntimeInfo,
 } from "@sakrypt/shared";
 import { z } from "zod";
@@ -216,4 +236,196 @@ export async function readClipboard(): Promise<string> {
     return (await readClipboardText()) || "";
   }
   return navigator.clipboard.readText();
+}
+
+export async function pickOpenMultiPaths(
+  title: string,
+  directory: boolean,
+): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+  const chosen = await openDialog({
+    title,
+    multiple: !directory,
+    directory,
+  });
+  if (Array.isArray(chosen)) return chosen;
+  if (typeof chosen === "string") return [chosen];
+  return [];
+}
+
+export async function pickDirectory(title: string): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const chosen = await openDialog({
+    title,
+    multiple: false,
+    directory: true,
+  });
+  return typeof chosen === "string" ? chosen : null;
+}
+
+// ============================================================================
+// Phase 5: Encrypt, Decrypt, Inspection, Signatures, History & Settings IPC
+// ============================================================================
+
+export async function inspectInputs(paths: string[]): Promise<InputPathSummary[]> {
+  if (!isTauriRuntime()) return [];
+  const raw = await invoke<unknown>("inspect_inputs_cmd", { paths });
+  return z.array(InputPathSummarySchema).parse(raw);
+}
+
+export async function inspectPackage(packagePath: string): Promise<PackageInspection> {
+  const raw = await invoke<unknown>("inspect_package_cmd", { packagePath });
+  return PackageInspectionSchema.parse(raw);
+}
+
+export async function startEncryptJob(request: EncryptRequest): Promise<string> {
+  return invoke<string>("start_encrypt_job", { request });
+}
+
+export async function startDecryptJob(request: DecryptRequest): Promise<string> {
+  return invoke<string>("start_decrypt_job", { request });
+}
+
+export async function cancelJob(jobId: string): Promise<boolean> {
+  if (!isTauriRuntime()) return false;
+  return invoke<boolean>("cancel_job", { jobId });
+}
+
+export async function subscribeJobProgress(
+  onProgress: (event: JobProgressEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => undefined;
+  }
+  return listen<unknown>("sakrypt://job-progress", (ev) => {
+    const parsed = JobProgressEventSchema.safeParse(ev.payload);
+    if (parsed.success) {
+      onProgress(parsed.data);
+    }
+  });
+}
+
+export async function signFileDetached(
+  targetPath: string,
+  outputSigPath: string,
+  identityId: string,
+  passphrase: string | null,
+): Promise<SakSigFile> {
+  const raw = await invoke<unknown>("sign_file_detached_cmd", {
+    targetPath,
+    outputSigPath,
+    identityId,
+    passphrase,
+  });
+  return SakSigFileSchema.parse(raw);
+}
+
+export async function verifyFileDetached(
+  targetPath: string,
+  sigPath: string,
+  expectedFingerprint: string | null,
+): Promise<SignatureVerificationResult> {
+  const raw = await invoke<unknown>("verify_file_detached_cmd", {
+    targetPath,
+    sigPath,
+    expectedFingerprint,
+  });
+  return SignatureVerificationResultSchema.parse(raw);
+}
+
+export async function verifyEmbeddedSak(
+  sakPath: string,
+  expectedFingerprint: string | null,
+): Promise<SignatureVerificationResult> {
+  const raw = await invoke<unknown>("verify_embedded_sak_cmd", {
+    sakPath,
+    expectedFingerprint,
+  });
+  return SignatureVerificationResultSchema.parse(raw);
+}
+
+export async function exportVerificationReport(
+  targetLabel: string,
+  result: SignatureVerificationResult,
+  outputPath: string,
+): Promise<void> {
+  await invoke("export_verification_report_cmd", {
+    targetLabel,
+    result,
+    outputPath,
+  });
+}
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  theme: "dark",
+  defaultOutputDir: null,
+  chunkSizeMiB: 4,
+  argonPreset: "standard",
+  historyEnabled: true,
+  historyIncludeNames: false,
+  privacyModeDefault: false,
+  autoLockMinutes: 15,
+  minimizeToTrayOnClose: false,
+  onboardingCompleted: false,
+  sidebarCollapsed: false,
+};
+
+export async function loadAppSettings(): Promise<AppSettings> {
+  if (!isTauriRuntime()) return DEFAULT_APP_SETTINGS;
+  const raw = await invoke<unknown>("get_settings");
+  return AppSettingsSchema.parse(raw);
+}
+
+export async function saveAppSettings(settings: AppSettings): Promise<AppSettings> {
+  if (!isTauriRuntime()) return settings;
+  const raw = await invoke<unknown>("save_settings_cmd", { settings });
+  return AppSettingsSchema.parse(raw);
+}
+
+export async function listOperations(limit = 50): Promise<OperationHistoryItem[]> {
+  if (!isTauriRuntime()) return [];
+  const raw = await invoke<unknown>("list_operations", { limit });
+  return z.array(OperationHistoryItemSchema).parse(raw);
+}
+
+export async function clearOperations(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("clear_operations");
+}
+
+export async function exportDiagnosticsFile(outputPath: string): Promise<void> {
+  await invoke("export_diagnostics_file", { outputPath });
+}
+
+export async function verifyOfflineUpdateFile(
+  packagePath: string,
+): Promise<OfflineUpdateCheckResult> {
+  const raw = await invoke<unknown>("verify_offline_update_file", { packagePath });
+  return OfflineUpdateCheckResultSchema.parse(raw);
+}
+
+export async function resetAppData(confirmation: string): Promise<void> {
+  await invoke("reset_app_data", { confirmation });
+}
+
+export type DragDropEventPayload =
+  | { kind: "enter"; paths: string[] }
+  | { kind: "leave" }
+  | { kind: "drop"; paths: string[] };
+
+export async function subscribeDragDrop(
+  onEvent: (event: DragDropEventPayload) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => undefined;
+  }
+  return getCurrentWebview().onDragDropEvent((event) => {
+    if (event.payload.type === "enter") {
+      onEvent({ kind: "enter", paths: event.payload.paths });
+    } else if (event.payload.type === "leave") {
+      onEvent({ kind: "leave" });
+    } else if (event.payload.type === "drop") {
+      onEvent({ kind: "drop", paths: event.payload.paths });
+    }
+  });
 }

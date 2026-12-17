@@ -24,3 +24,21 @@
   max-width: var(--content-max-w);
   margin: 0 auto;
 }
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(11, 13, 16, 0.72);
+  backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  pointer-events: none;
+  border: 2px dashed var(--accent);
+  margin: 12px;
+  border-radius: var(--radius-lg);
+}

@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import type { SystemRuntimeInfo } from "@sakrypt/shared";
+import type {
+  AppSettings,
+  OperationHistoryItem,
+  SystemRuntimeInfo,
+} from "@sakrypt/shared";
 
 const SIDEBAR_STORAGE_KEY = "sakrypt.sidebarCollapsed";
 
@@ -29,7 +33,13 @@ interface AppStore {
   nativeFrameEnabled: boolean;
   docsTopic: DocTopicId | null;
   runtimeInfo: SystemRuntimeInfo | null;
+  settings: AppSettings | null;
+  recentOperations: OperationHistoryItem[];
   vaultsLockedAt: number | null;
+  onboardingOpen: boolean;
+  pendingEncryptPaths: string[];
+  pendingDecryptPath: string | null;
+  pendingSigPath: string | null;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setCommandPaletteOpen: (open: boolean) => void;
@@ -37,6 +47,12 @@ interface AppStore {
   openDocs: (topic: DocTopicId) => void;
   closeDocs: () => void;
   setRuntimeInfo: (info: SystemRuntimeInfo) => void;
+  setSettings: (settings: AppSettings) => void;
+  setRecentOperations: (ops: OperationHistoryItem[]) => void;
+  setOnboardingOpen: (open: boolean) => void;
+  setPendingEncryptPaths: (paths: string[]) => void;
+  setPendingDecryptPath: (path: string | null) => void;
+  setPendingSigPath: (path: string | null) => void;
   markVaultsLocked: () => void;
 }
 
@@ -46,7 +62,13 @@ export const useAppStore = create<AppStore>((set) => ({
   nativeFrameEnabled: false,
   docsTopic: null,
   runtimeInfo: null,
+  settings: null,
+  recentOperations: [],
   vaultsLockedAt: null,
+  onboardingOpen: false,
+  pendingEncryptPaths: [],
+  pendingDecryptPath: null,
+  pendingSigPath: null,
   toggleSidebar: () =>
     set((state) => {
       const next = !state.sidebarCollapsed;
@@ -70,5 +92,11 @@ export const useAppStore = create<AppStore>((set) => ({
   openDocs: (topic) => set({ docsTopic: topic }),
   closeDocs: () => set({ docsTopic: null }),
   setRuntimeInfo: (info) => set({ runtimeInfo: info }),
+  setSettings: (settings) => set({ settings }),
+  setRecentOperations: (recentOperations) => set({ recentOperations }),
+  setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
+  setPendingEncryptPaths: (pendingEncryptPaths) => set({ pendingEncryptPaths }),
+  setPendingDecryptPath: (pendingDecryptPath) => set({ pendingDecryptPath }),
+  setPendingSigPath: (pendingSigPath) => set({ pendingSigPath }),
   markVaultsLocked: () => set({ vaultsLockedAt: Date.now() }),
 }));

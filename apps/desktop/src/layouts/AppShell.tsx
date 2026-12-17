@@ -1,7 +1,16 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CommandPalette, OfflineDocsModal, ToastContainer } from "@/components";
-import { fetchRuntimeInfo, lockAllVaultsCommand } from "@/services/tauri";
+import { Upload } from "lucide-react";
+import { CommandPalette, OfflineDocsModal, OnboardingModal, ToastContainer } from "@/components";
+import {
+  fetchRuntimeInfo,
+  importContactFromFile,
+  isTauriRuntime,
+  listOperations,
+  loadAppSettings,
+  lockAllVaultsCommand,
+  subscribeDragDrop,
+} from "@/services/tauri";
 import { useAppStore } from "@/stores/appStore";
 import { useIdentityStore } from "@/stores/identityStore";
 import { useThemeStore } from "@/stores/themeStore";
@@ -16,15 +25,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const setRuntimeInfo = useAppStore((s) => s.setRuntimeInfo);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const setRecentOperations = useAppStore((s) => s.setRecentOperations);
+  const setOnboardingOpen = useAppStore((s) => s.setOnboardingOpen);
+  const setPendingEncryptPaths = useAppStore((s) => s.setPendingEncryptPaths);
+  const setPendingDecryptPath = useAppStore((s) => s.setPendingDecryptPath);
+  const setPendingSigPath = useAppStore((s) => s.setPendingSigPath);
   const markVaultsLocked = useAppStore((s) => s.markVaultsLocked);
   const refreshIdentities = useIdentityStore((s) => s.refreshAll);
   const syncFromSystem = useThemeStore((s) => s.syncFromSystem);
   const pushToast = useToastStore((s) => s.push);
 
+  const [dragOver, setDragOver] = useState(false);
+
   useEffect(() => {
     void fetchRuntimeInfo().then(setRuntimeInfo);
     void refreshIdentities();
-  }, [refreshIdentities, setRuntimeInfo]);
+    void listOperations(50).then(setRecentOperations);
+    void loadAppSettings().then((s) => {
+      setSettings(s);
+      if (isTauriRuntime() && !s.onboardingCompleted) {
+        setOnboardingOpen(true);
+      }
+    });
+  }, [refreshIdentities, setOnboardingOpen, setRecentOperations, setRuntimeInfo, setSettings]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;
@@ -33,6 +57,62 @@ export function AppShell({ children }: { children: ReactNode }) {
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
   }, [syncFromSystem]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void subscribeDragDrop((ev) => {
+      if (ev.kind === "enter") {
+        setDragOver(true);
+      } else if (ev.kind === "leave") {
+        setDragOver(false);
+      } else {
+        setDragOver(false);
+        const paths = ev.paths;
+        if (paths.length === 0) return;
+        const first = paths[0] ?? "";
+        const lower = first.toLowerCase();
+
+        if (paths.length === 1 && lower.endsWith(".sak")) {
+          setPendingDecryptPath(first);
+          navigate("/decrypt");
+        } else if (paths.length === 1 && lower.endsWith(".saksig")) {
+          setPendingSigPath(first);
+          navigate("/signatures");
+        } else if (paths.length === 1 && lower.endsWith(".sakpub")) {
+          void importContactFromFile(first)
+            .then(async (res) => {
+              await refreshIdentities();
+              pushToast({
+                tone: res.duplicateMatched ? "info" : "success",
+                title: res.duplicateMatched ? "Contact already imported" : `Imported ${res.contact.name}`,
+                description: "Starts unverified — verify fingerprint in Recipients.",
+              });
+              navigate("/recipients");
+            })
+            .catch(() => {
+              pushToast({ tone: "error", title: "Could not parse dropped .sakpub file" });
+            });
+        } else if (paths.length === 1 && lower.endsWith(".sakvault")) {
+          navigate("/vaults");
+        } else {
+          setPendingEncryptPaths(paths);
+          navigate("/encrypt");
+        }
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [
+    navigate,
+    pushToast,
+    refreshIdentities,
+    setPendingDecryptPath,
+    setPendingEncryptPaths,
+    setPendingSigPath,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,8 +153,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
+      {dragOver && (
+        <div className={styles.dropOverlay} aria-hidden="true">
+          <Upload size={36} strokeWidth={1.6} style={{ color: "var(--accent)" }} />
+          <div style={{ fontSize: "1.125rem", fontWeight: 600 }}>Drop to route in SAKRYPT</div>
+          <div className="text-caption">
+            .sak → Decrypt · .saksig → Verify · .sakpub → Contacts · files/folders → Encrypt
+          </div>
+        </div>
+      )}
       <CommandPalette />
       <OfflineDocsModal />
+      <OnboardingModal />
       <ToastContainer />
     </div>
   );

@@ -92,6 +92,7 @@ pub fn run() -> tauri::Result<()> {
             let staging_dir = data_dir.join("staging");
             let _ = std::fs::create_dir_all(&staging_dir);
             let _ = sakrypt_core::sweep_stale_temp_files(&staging_dir);
+            let _ = sakrypt_core::container::sweep_decrypt_staging_dirs(&staging_dir);
 
             let state = AppState::new(data_dir, portable_mode)
                 .map_err(|e| std::io::Error::other(e.message))?;
@@ -127,6 +128,22 @@ pub fn run() -> tauri::Result<()> {
             commands::verify_contact,
             commands::update_contact_meta,
             commands::delete_contact,
+            commands::inspect_inputs_cmd,
+            commands::inspect_package_cmd,
+            commands::start_encrypt_job,
+            commands::start_decrypt_job,
+            commands::cancel_job,
+            commands::sign_file_detached_cmd,
+            commands::verify_file_detached_cmd,
+            commands::verify_embedded_sak_cmd,
+            commands::export_verification_report_cmd,
+            commands::get_settings,
+            commands::save_settings_cmd,
+            commands::list_operations,
+            commands::clear_operations,
+            commands::export_diagnostics_file,
+            commands::verify_offline_update_file,
+            commands::reset_app_data,
         ])
         .run(tauri::generate_context!())
 }
