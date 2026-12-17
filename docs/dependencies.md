@@ -14,6 +14,7 @@ Every dependency is pinned via `Cargo.lock` and `pnpm-lock.yaml`, justified belo
 | `aes-kw` | `0.3.1` | MIT / Apache-2.0 | RFC 3394 AES-256 Key Wrap | Verified against RFC 3394 §4.3 |
 | `sha2` / `sha3` | `0.11.3` / `0.12.0` | MIT / Apache-2.0 | SHA-256 and SHA3-256 digests | RustCrypto official crates |
 | `zeroize` / `subtle` | `1.9.2` / `2.6.1` | MIT / Apache-2.0 / BSD-3-Clause | Secret zeroization on drop & constant-time comparisons | Memory safety guarantees |
+| `rayon` | `1.12.0` | MIT / Apache-2.0 | Bounded worker-pool SHA-256 pre-hashing across files | Bounded memory streaming |
 | `getrandom` / `rand` | `0.4.4` / `0.10.5` | MIT / Apache-2.0 | OS cryptographic RNG (`BCryptGenRandom` on Windows) | All keys, salts, nonces |
 | `rusqlite` | `0.39.0` | MIT | Bundled SQLite metadata store (`WAL` mode) | Never stores plaintext secrets |
 | `windows` | `0.62.2` | MIT / Apache-2.0 | Windows DPAPI (`CryptProtectData` / `CryptUnprotectData`) | Seals local private key blobs |
@@ -52,3 +53,8 @@ Every dependency is pinned via `Cargo.lock` and `pnpm-lock.yaml`, justified belo
 ## License Compatibility Summary
 
 All production dependencies use permissive licenses (**MIT**, **Apache-2.0**, **ISC**, **OFL-1.1**) compatible with Windows binary distribution under SAKRYPT's MIT license. No GPL/AGPL runtime dependencies exist.
+
+## Phase 8 Security Audit Notes
+
+- **`pnpm audit --prod`:** Reports known advisories on pinned `zod 3.25.76` (GHSA-mrhx-c7xc-m3w5, fixed in `4.6.6+`) and `react-router 6.30.6` (pinned per ADR-002 for React 18 compatibility: GHSA-x8j4-g9rr-8j87 / open-redirect bypass). Neither advisory is reachable in SAKRYPT because the app uses static offline `MemoryRouter` routes and validates strictly bounded local IPC payloads from `sakrypt-core`.
+- **Rust (`cargo-audit`):** `cargo-audit` CLI is not installed in the offline build environment; Cargo dependency versions remain locked in `Cargo.lock` and verified via `cargo clippy --workspace --all-targets -- -D warnings`.

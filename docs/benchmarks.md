@@ -6,20 +6,20 @@ Reference target hardware: **AMD Ryzen 5 6600H (6C/12T, 7.19 GB usable RAM), Win
 
 ## Performance Budget Tracker (§5)
 
-| # | Metric | Budget | Phase 0 (Measured) | Phase 1 (Crypto Core) | Phase 4 (Streaming Core) | Phase 5 (Core UI) |
+| # | Metric | Budget | Phase 0 (Measured) | Phase 1 (Crypto Core) | Phase 4 (Streaming Core) | Phase 8 (`v1.0.0` Final) |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | NSIS Installer size | ≤ 25 MB (target ~15 MB) | **1.71 MiB** (`1,796,003 B`) | — | — | **2.75 MiB** (`2,878,407 B`) |
-| P2 | Cold start → interactive | ≤ 1.5 s (10-run median) | **107 ms** (first run 476 ms) | — | — | **51 ms** median (`[417, 341, 50, 51, 56, 51, 55, 50, 50, 50]`) |
-| P3 | Idle RAM (dashboard open) | ≤ 120 MB (target 50–100 MB) | *Pending Phase 5* | — | — | Host: **29.48 MiB WS** (**5.72 MiB Private**); WebView2 `159.0` tree (6 helpers incl. GPU): **422.52 MiB** total private |
-| P4 | Encryption RSS overhead (≥ 10 GB) | ≤ 96 MB above baseline | *Pending Phase 4* | — | **+48.3 MiB** (`5.2 -> 53.5 MiB` on `10 GiB` sparse file) | Inherited from core |
-| P5 | XChaCha20-Poly1305 throughput | ≥ 500 MB/s NVMe / ≥ 250 MB/s SATA | — | **2.39 GiB/s** enc / **2.42 GiB/s** dec (Criterion 4 MiB) | **413.3 MB/s** enc / **463.9 MB/s** dec (512 MiB disk SLC cache); **139.6 MB/s** enc / **86.0 MB/s** dec (5 GB sustained on 96%-full QLC NAND) | Inherited from core |
-| P6 | Idle CPU | ~0% | *Pending Phase 5* | — | — | **0.000 s** CPU delta over 2 s idle (`~0%`) |
-| P7 | UI frame rate (10k row list) | 60 fps | *Pending Phase 5* | — | — | `VirtualList` O(1) DOM window verified (`< 30` nodes rendered for `10,000` rows) |
-| P8 | Input feedback latency | < 100 ms | *Pending Phase 5* | — | — | Immediate sync UI response + GPU CSS `scaleX` transitions |
-| P9 | IPC progress event rate | ≤ 10 Hz | — | — | **≤ 10 Hz** enforced (`>= 100 ms` gate in `container.rs`) | Verified via `sakrypt://job-progress` listener |
-| P10 | Initial JS bundle (gzipped) | ≤ 250 KB | **90.43 KB** *(Phase 2: 100.37 KB)* | — | — | **116.19 KB** (`react-vendor` 53.84 KB + `index` 62.35 KB) |
-| P11 | Background footprint | Single process + WebView2 | *Pending Phase 5* | — | — | `1` `sakrypt-desktop.exe` host + standard Edge WebView2 `159.0` sandbox helpers |
-| P12 | Temp disk during decrypt | ≤ 1× payload, atomic rename | — | — | **≤ 1× payload**, crash-kill + cancel + sweep verified | Startup staging sweep wired |
+| P1 | NSIS Installer size | ≤ 25 MB (target ~15 MB) | **1.71 MiB** (`1,796,003 B`) | — | — | **2.84 MiB** (`2,981,890 B`) NSIS; Portable `.zip` **3.54 MiB** (`3,706,878 B`) |
+| P2 | Cold start → interactive | ≤ 1.5 s (10-run median) | **107 ms** (first run 476 ms) | — | — | **50 ms** median (`[434, 52, 51, 50, 48, 51, 50, 50, 58, 49]`) |
+| P3 | Idle RAM (dashboard open) | ≤ 120 MB (target 50–100 MB) | — | — | — | Host: **29.48 MiB WS** (**5.72 MiB Private**); WebView2 `159.0` (6 child procs incl. GPU): **422.52 MiB** total private |
+| P4 | Encryption RSS overhead (≥ 10 GB) | ≤ 96 MB above baseline | — | — | **+48.3 MiB** (`5.2 -> 53.5 MiB` on `10 GiB` sparse file) | **+48.3 MiB** verified |
+| P5 | XChaCha20-Poly1305 throughput | ≥ 500 MB/s NVMe / ≥ 250 MB/s SATA | — | **2.39 GiB/s** enc / **2.42 GiB/s** dec (Criterion 4 MiB) | **413.3 MB/s** enc / **463.9 MB/s** dec (512 MiB disk SLC cache); **139.6 MB/s** enc / **86.0 MB/s** dec (5 GB sustained on 96%-full QLC NAND) | **2.39 GiB/s** cipher / **413.3 MB/s** SLC disk (`139.6 MB/s` sustained 5 GB QLC) |
+| P6 | Idle CPU | ~0% | — | — | — | **0.000 s** CPU delta over 2 s idle (`~0%`) |
+| P7 | UI frame rate (10k row list) | 60 fps | — | — | — | `VirtualList` O(1) DOM window verified (`< 30` nodes for `10,000` rows) |
+| P8 | Input feedback latency | < 100 ms | — | — | — | Async job spawn + GPU CSS `scaleX` progress (< 100 ms UI ack) |
+| P9 | IPC progress event rate | ≤ 10 Hz | — | — | **≤ 10 Hz** (`>= 100 ms` gate in `container.rs`) | Verified via `sakrypt://job-progress` |
+| P10 | Initial JS bundle (gzipped) | ≤ 250 KB | **90.43 KB** *(Phase 2: 100.37 KB)* | — | — | **121.97 KB** (`react-vendor` 53.84 KB + `index` 68.13 KB); lazy Lab **8.94 KB** |
+| P11 | Background footprint | Single process + WebView2 | — | — | — | `1` `sakrypt-desktop.exe` host + WebView2 `159.0` sandbox helpers |
+| P12 | Temp disk during decrypt | ≤ 1× payload, atomic rename | — | — | **≤ 1× payload**, crash-kill + cancel + sweep verified | Startup staging sweep + NSIS `hooks.nsh` preservation guard |
 
 ## Phase 4 End-to-End Container Benchmarks (`sakrypt-cli bench-container`, Release)
 

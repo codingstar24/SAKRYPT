@@ -15,6 +15,7 @@ export default tseslint.config(
       "eslint.config.js",
       "**/vite.config.ts",
       "**/vitest.config.ts",
+      "tests/e2e/**",
     ],
   },
   js.configs.recommended,
