@@ -1,0 +1,220 @@
+/* SAKRYPT Motion & Animation Keyframes — GPU-composited transform & opacity only (§16) */
+
+@keyframes sak-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sak-stagger-item {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sak-row-insert {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sak-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sak-modal-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes sak-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sak-palette-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sak-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sak-banner-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sak-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes sak-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sak-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes sak-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sak-copy-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sak-marching-ants {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes sak-scan-sweep {
+  from {
+    opacity: 0.7;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(250%);
+  }
+}
+
+@keyframes sak-check-draw {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sak-soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.sak-route-enter {
+  animation: sak-route-enter var(--dur-page) var(--ease-enter) both;
+}
+
+.sak-stagger > * {
+  animation: sak-stagger-item var(--dur-standard) var(--ease-enter) both;
+}
+
+.sak-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.sak-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.sak-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.sak-stagger > *:nth-child(4) { animation-delay: 105ms; }
+.sak-stagger > *:nth-child(5) { animation-delay: 140ms; }
+.sak-stagger > *:nth-child(6) { animation-delay: 175ms; }
+.sak-stagger > *:nth-child(7) { animation-delay: 210ms; }
+.sak-stagger > *:nth-child(8) { animation-delay: 245ms; }
+.sak-stagger > *:nth-child(9) { animation-delay: 280ms; }
+.sak-stagger > *:nth-child(10) { animation-delay: 315ms; }
+
+/* Single global reduced-motion override (§16.1 #6) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 90ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 90ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

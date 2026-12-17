@@ -1,0 +1,35 @@
+{
+  "name": "sakrypt-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SAKRYPT (Project 1179) — Offline-first, post-quantum encryption, secure sharing, and private vault desktop platform",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter @sakrypt/desktop tauri dev",
+    "build": "pnpm --filter @sakrypt/shared build && pnpm --filter @sakrypt/desktop build",
+    "tauri:build": "pnpm --filter @sakrypt/shared build && pnpm --filter @sakrypt/desktop tauri build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "lint:ts": "eslint .",
+    "lint:rust": "cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "format": "prettier --write \"**/*.{ts,tsx,css,json,md}\" && cargo fmt --all",
+    "test": "pnpm test:ts && pnpm test:rust",
+    "test:ts": "pnpm -r test",
+    "test:rust": "cargo test --workspace --locked",
+    "clean": "pnpm -r clean"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  }
+}

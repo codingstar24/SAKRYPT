@@ -1,0 +1,35 @@
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--dur-micro) var(--ease-standard),
+    background-color var(--dur-standard) var(--ease-standard);
+}
+
+.interactive:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.title {
+  font-size: var(--text-h3);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  margin-top: 2px;
+  font-size: var(--text-dense);
+  color: var(--text-secondary);
+}

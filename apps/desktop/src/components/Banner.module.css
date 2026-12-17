@@ -1,0 +1,68 @@
+.banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-default);
+  font-size: var(--text-dense);
+  animation: sak-banner-slide 180ms var(--ease-enter) both;
+}
+
+.left {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.body {
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.warning {
+  background-color: var(--warning-subtle);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.warning .icon {
+  color: var(--warning);
+}
+
+.danger {
+  background-color: var(--danger-subtle);
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.danger .icon {
+  color: var(--danger);
+}
+
+.info {
+  background-color: var(--accent-subtle);
+  border-color: rgba(45, 212, 191, 0.22);
+}
+
+.info .icon {
+  color: var(--accent);
+}
+
+.success {
+  background-color: var(--success-subtle);
+  border-color: rgba(52, 211, 153, 0.22);
+}
+
+.success .icon {
+  color: var(--success);
+}

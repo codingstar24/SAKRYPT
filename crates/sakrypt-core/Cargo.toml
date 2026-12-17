@@ -1,0 +1,20 @@
+[package]
+name = "sakrypt-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "SAKRYPT (Project 1179) post-quantum cryptographic engine, .sak/.sakvault containers, and local metadata storage"
+
+[[bin]]
+name = "sakrypt-cli"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[lints]
+workspace = true

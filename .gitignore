@@ -1,0 +1,25 @@
+# Build artifacts
+/target
+**/target
+/dist
+**/dist
+**/node_modules
+**/.vite
+/apps/desktop/src-tauri/gen
+/apps/desktop/src-tauri/target
+
+# Temporary test outputs and runtime user data
+*.sak.tmp
+*.sakvault.tmp
+*.log
+.sakrypt-test-*
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

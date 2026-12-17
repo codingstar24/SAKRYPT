@@ -1,0 +1,59 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: help;
+  padding: 0;
+  transition: color var(--dur-micro) var(--ease-standard);
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  color: var(--accent);
+}
+
+.popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-popover);
+  width: 260px;
+  padding: var(--sp-3);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-raised);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  line-height: 1.45;
+  animation: sak-modal-enter 160ms var(--ease-enter) both;
+}
+
+.learnMore {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.learnMore:hover {
+  text-decoration: underline;
+}

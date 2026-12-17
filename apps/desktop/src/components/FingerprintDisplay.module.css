@@ -1,0 +1,40 @@
+.wrap {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-inset);
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-feature-settings: "tnum" 1;
+  color: var(--text-primary);
+  letter-spacing: 0.03em;
+}
+
+.group {
+  animation: sak-stagger-item 180ms var(--ease-enter) both;
+}
+
+.scanOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--accent-subtle),
+    transparent
+  );
+  pointer-events: none;
+  animation: sak-scan-sweep 900ms var(--ease-enter) 1 forwards;
+}
