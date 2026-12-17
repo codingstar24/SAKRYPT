@@ -1,12 +1,12 @@
 //! Runtime state held by the Tauri desktop host.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use sakrypt_core::identity::IdentityManager;
-use sakrypt_core::{SakError, SakErrorCode, SakResult};
+use sakrypt_core::{SakError, SakErrorCode, SakResult, Zeroizing};
 
 /// Shared application state managed by Tauri.
 pub struct AppState {
@@ -20,6 +20,8 @@ pub struct AppState {
     identity_mgr: Mutex<IdentityManager>,
     /// Active streaming job cancellation tokens keyed by `jobId`.
     active_jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// In-memory zeroized CEKs for currently unlocked `.sakvault` containers.
+    unlocked_vaults: Mutex<HashMap<String, Zeroizing<[u8; 32]>>>,
 }
 
 impl AppState {
@@ -38,6 +40,7 @@ impl AppState {
             minimize_to_tray: AtomicBool::new(initial_tray),
             identity_mgr: Mutex::new(mgr),
             active_jobs: Mutex::new(HashMap::new()),
+            unlocked_vaults: Mutex::new(HashMap::new()),
         })
     }
 
@@ -85,6 +88,54 @@ impl AppState {
             return true;
         }
         false
+    }
+
+    /// Stores an unlocked vault CEK in RAM (`Zeroizing`).
+    pub fn insert_unlocked_vault(&self, vault_id: &str, cek: Zeroizing<[u8; 32]>) {
+        if let Ok(mut map) = self.unlocked_vaults.lock() {
+            map.insert(vault_id.to_string(), cek);
+        }
+    }
+
+    /// Reads an unlocked vault CEK copy if currently unlocked.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::EVaultLocked`] if vault is locked.
+    pub fn get_vault_cek(&self, vault_id: &str) -> SakResult<Zeroizing<[u8; 32]>> {
+        let guard = self
+            .unlocked_vaults
+            .lock()
+            .map_err(|_| SakError::new(SakErrorCode::EInternal, "Vault lock state poisoned."))?;
+        guard.get(vault_id).cloned().ok_or_else(|| {
+            SakError::new(
+                SakErrorCode::EVaultLocked,
+                "Vault is locked. Unlock it with your vault passphrase first.",
+            )
+        })
+    }
+
+    /// Locks and zeroizes one vault's in-memory CEK.
+    pub fn lock_vault(&self, vault_id: &str) {
+        if let Ok(mut map) = self.unlocked_vaults.lock() {
+            map.remove(vault_id);
+        }
+    }
+
+    /// Locks and zeroizes ALL unlocked vault CEKs immediately (`Ctrl+L` or auto-lock).
+    pub fn lock_all_vaults(&self) {
+        if let Ok(mut map) = self.unlocked_vaults.lock() {
+            map.clear();
+        }
+    }
+
+    /// Returns set of currently unlocked vault IDs.
+    #[must_use]
+    pub fn unlocked_vault_ids(&self) -> HashSet<String> {
+        self.unlocked_vaults
+            .lock()
+            .map(|m| m.keys().cloned().collect())
+            .unwrap_or_default()
     }
 
     /// Reads whether closing the window should hide to the system tray.

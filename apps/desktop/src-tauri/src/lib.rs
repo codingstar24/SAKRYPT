@@ -144,6 +144,21 @@ pub fn run() -> tauri::Result<()> {
             commands::export_diagnostics_file,
             commands::verify_offline_update_file,
             commands::reset_app_data,
+            commands::create_vault_cmd,
+            commands::open_vault_cmd,
+            commands::list_vaults_cmd,
+            commands::unlock_vault_cmd,
+            commands::lock_vault_cmd,
+            commands::list_vault_items_cmd,
+            commands::add_vault_files_cmd,
+            commands::extract_vault_item_cmd,
+            commands::remove_vault_item_cmd,
+            commands::verify_vault_integrity_cmd,
+            commands::delete_vault_cmd,
+            commands::export_sakkey_backup_cmd,
+            commands::preview_sakkey_backup_cmd,
+            commands::restore_sakkey_backup_cmd,
+            commands::get_security_audit_summary,
         ])
         .run(tauri::generate_context!())
 }

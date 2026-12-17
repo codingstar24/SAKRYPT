@@ -9,17 +9,26 @@ use sakrypt_core::container::{
     inspect_package,
 };
 use sakrypt_core::db::OperationRow;
+use sakrypt_core::guardian::{
+    KeyBackupExportOutcome, SakKeyPreview, export_sakkey_backup, preview_sakkey_backup,
+    restore_identity_from_sakkey,
+};
 use sakrypt_core::identity::{ContactRecord, ImportContactOutcome, SakIdentitySummary};
 use sakrypt_core::kdf::ArgonPreset;
 use sakrypt_core::ops::{
-    AppSettingsDto, InputPathSummary, OfflineUpdateCheckResult, build_sanitized_diagnostics,
-    inspect_input_paths, load_settings, record_operation_if_enabled, reset_app_storage,
-    save_settings, verify_offline_update_package,
+    AppSettingsDto, InputPathSummary, OfflineUpdateCheckResult, SecurityAuditSummary,
+    build_sanitized_diagnostics, build_security_audit_summary, inspect_input_paths, load_settings,
+    record_operation_if_enabled, reset_app_storage, save_settings, verify_offline_update_package,
 };
 use sakrypt_core::pqc::{IdentitySecretSeeds, PublicBundle};
 use sakrypt_core::signatures::{
     SakSigFile, SignatureVerificationResult, format_verification_report, sign_file_detached,
     verify_embedded_sak_signature, verify_file_detached,
+};
+use sakrypt_core::vault::{
+    VaultIntegrityReport, VaultItemEntry, VaultSummary, add_files_to_vault, create_vault,
+    extract_vault_item, list_vault_items, list_vaults, register_existing_vault, remove_vault_item,
+    unlock_vault, verify_vault_integrity,
 };
 use sakrypt_core::{SakError, SakErrorCode, SystemRuntimeInfo, Zeroizing};
 use serde::{Deserialize, Serialize};
@@ -132,7 +141,8 @@ pub fn set_minimize_to_tray(state: State<'_, AppState>, enabled: bool) {
 
 /// Locks all active vaults and broadcasts a lock event to the frontend.
 #[tauri::command]
-pub fn lock_all_vaults(app: tauri::AppHandle) -> Result<(), SakError> {
+pub fn lock_all_vaults(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), SakError> {
+    state.lock_all_vaults();
     app.emit("sakrypt://vaults-locked", ())
         .map_err(|e| SakError::new(SakErrorCode::EInternal, e.to_string()))
 }
@@ -725,5 +735,256 @@ pub fn verify_offline_update_file(
 /// Wipes all SAKRYPT identities, contacts, history, and settings after exact confirmation phrase.
 #[tauri::command]
 pub fn reset_app_data(state: State<'_, AppState>, confirmation: String) -> Result<(), SakError> {
+    state.lock_all_vaults();
     state.with_identity_mgr(|mgr| reset_app_storage(mgr, &confirmation))
+}
+
+// ============================================================================
+// Phase 6: Secure Vaults (.sakvault), Key Guardian (.sakkey) & Security Audit
+// ============================================================================
+
+/// Creates a new encrypted `.sakvault` single-file container.
+#[tauri::command]
+pub fn create_vault_cmd(
+    state: State<'_, AppState>,
+    name: String,
+    file_path: String,
+    password: String,
+    argon_preset: String,
+) -> Result<VaultSummary, SakError> {
+    let preset = parse_argon_preset(&argon_preset);
+    state.with_identity_mgr(|mgr| {
+        let v = create_vault(
+            mgr.db(),
+            &name,
+            PathBuf::from(&file_path).as_path(),
+            &password,
+            preset,
+        )?;
+        record_operation_if_enabled(mgr.db(), "vault", 0, "success", false, "Created vault");
+        Ok(v)
+    })
+}
+
+/// Registers an existing `.sakvault` file from disk into the local vaults list.
+#[tauri::command]
+pub fn open_vault_cmd(
+    state: State<'_, AppState>,
+    name_override: Option<String>,
+    file_path: String,
+) -> Result<VaultSummary, SakError> {
+    state.with_identity_mgr(|mgr| {
+        register_existing_vault(
+            mgr.db(),
+            name_override.as_deref(),
+            PathBuf::from(&file_path).as_path(),
+        )
+    })
+}
+
+/// Lists all tracked vaults with live locked/unlocked status.
+#[tauri::command]
+pub fn list_vaults_cmd(state: State<'_, AppState>) -> Result<Vec<VaultSummary>, SakError> {
+    let unlocked = state.unlocked_vault_ids();
+    state.with_identity_mgr(|mgr| list_vaults(mgr.db(), &unlocked))
+}
+
+/// Unlocks a `.sakvault` container with its passphrase and keeps its zeroized CEK in memory until locked.
+#[tauri::command]
+pub fn unlock_vault_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+    password: String,
+) -> Result<Vec<VaultItemEntry>, SakError> {
+    let (cek, items) =
+        state.with_identity_mgr(|mgr| unlock_vault(mgr.db(), &vault_id, &password))?;
+    state.insert_unlocked_vault(&vault_id, cek);
+    Ok(items)
+}
+
+/// Locks a single vault and zeroizes its CEK in RAM immediately.
+#[tauri::command]
+pub fn lock_vault_cmd(state: State<'_, AppState>, vault_id: String) {
+    state.lock_vault(&vault_id);
+}
+
+/// Lists items stored inside an unlocked vault.
+#[tauri::command]
+pub fn list_vault_items_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+) -> Result<Vec<VaultItemEntry>, SakError> {
+    let cek = state.get_vault_cek(&vault_id)?;
+    state.with_identity_mgr(|mgr| list_vault_items(mgr.db(), &vault_id, &cek))
+}
+
+/// Adds encrypted files into an unlocked `.sakvault` container cleanly.
+#[tauri::command]
+pub fn add_vault_files_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+    file_paths: Vec<String>,
+) -> Result<Vec<VaultItemEntry>, SakError> {
+    let cek = state.get_vault_cek(&vault_id)?;
+    let paths: Vec<PathBuf> = file_paths.into_iter().map(PathBuf::from).collect();
+    state.with_identity_mgr(|mgr| {
+        let items = add_files_to_vault(mgr.db(), &vault_id, &cek, &paths)?;
+        record_operation_if_enabled(
+            mgr.db(),
+            "vault",
+            0,
+            "success",
+            false,
+            "Added item(s) to vault",
+        );
+        Ok(items)
+    })
+}
+
+/// Extracts and authenticates a vault item out to a user-selected file path.
+#[tauri::command]
+pub fn extract_vault_item_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+    item_id: String,
+    dest_path: String,
+) -> Result<(), SakError> {
+    let cek = state.get_vault_cek(&vault_id)?;
+    state.with_identity_mgr(|mgr| {
+        extract_vault_item(
+            mgr.db(),
+            &vault_id,
+            &cek,
+            &item_id,
+            PathBuf::from(&dest_path).as_path(),
+        )
+    })
+}
+
+/// Removes an item from an unlocked `.sakvault` atomically.
+#[tauri::command]
+pub fn remove_vault_item_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+    item_id: String,
+) -> Result<Vec<VaultItemEntry>, SakError> {
+    let cek = state.get_vault_cek(&vault_id)?;
+    state.with_identity_mgr(|mgr| remove_vault_item(mgr.db(), &vault_id, &cek, &item_id))
+}
+
+/// Streams and authenticates all encrypted blocks inside an unlocked `.sakvault`.
+#[tauri::command]
+pub fn verify_vault_integrity_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+) -> Result<VaultIntegrityReport, SakError> {
+    let cek = state.get_vault_cek(&vault_id)?;
+    state.with_identity_mgr(|mgr| verify_vault_integrity(mgr.db(), &vault_id, &cek))
+}
+
+/// Untracks a vault from SQLite without deleting `.sakvault` unless `delete_file` is true.
+#[tauri::command]
+pub fn delete_vault_cmd(
+    state: State<'_, AppState>,
+    vault_id: String,
+    delete_file: bool,
+) -> Result<(), SakError> {
+    state.lock_vault(&vault_id);
+    state.with_identity_mgr(|mgr| {
+        let row = mgr.db().get_vault(&vault_id)?;
+        mgr.db().delete_vault(&vault_id)?;
+        if delete_file
+            && let Some(r) = row
+            && PathBuf::from(&r.file_path).is_file()
+        {
+            let _ = std::fs::remove_file(&r.file_path);
+        }
+        Ok(())
+    })
+}
+
+/// Exports a Key Guardian `.sakkey` encrypted backup + printable offline recovery worksheet.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn export_sakkey_backup_cmd(
+    state: State<'_, AppState>,
+    identity_id: String,
+    identity_passphrase: Option<String>,
+    backup_passphrase: String,
+    argon_preset: String,
+    recovery_contact_id: Option<String>,
+    output_path: String,
+) -> Result<KeyBackupExportOutcome, SakError> {
+    let preset = parse_argon_preset(&argon_preset);
+    state.with_identity_mgr(|mgr| {
+        let outcome = export_sakkey_backup(
+            mgr,
+            &identity_id,
+            identity_passphrase.as_deref(),
+            &backup_passphrase,
+            preset,
+            recovery_contact_id.as_deref(),
+            PathBuf::from(&output_path).as_path(),
+        )?;
+        record_operation_if_enabled(
+            mgr.db(),
+            "backup",
+            0,
+            "success",
+            false,
+            "Exported Key Guardian .sakkey backup",
+        );
+        Ok(outcome)
+    })
+}
+
+/// Previews metadata and matching recovery recipient inside a `.sakkey` backup file.
+#[tauri::command]
+pub fn preview_sakkey_backup_cmd(
+    state: State<'_, AppState>,
+    backup_path: String,
+) -> Result<SakKeyPreview, SakError> {
+    state.with_identity_mgr(|mgr| preview_sakkey_backup(mgr, PathBuf::from(&backup_path).as_path()))
+}
+
+/// Restores a SAK ID from a `.sakkey` backup file using passphrase or trusted recovery recipient.
+#[tauri::command]
+pub fn restore_sakkey_backup_cmd(
+    state: State<'_, AppState>,
+    backup_path: String,
+    backup_passphrase: Option<String>,
+    recovery_identity_id: Option<String>,
+    recovery_identity_passphrase: Option<String>,
+    local_passphrase: Option<String>,
+    override_name: Option<String>,
+) -> Result<SakIdentitySummary, SakError> {
+    state.with_identity_mgr(|mgr| {
+        let id = restore_identity_from_sakkey(
+            mgr,
+            PathBuf::from(&backup_path).as_path(),
+            backup_passphrase.as_deref(),
+            recovery_identity_id.as_deref(),
+            recovery_identity_passphrase.as_deref(),
+            local_passphrase.as_deref(),
+            override_name.as_deref(),
+        )?;
+        record_operation_if_enabled(
+            mgr.db(),
+            "backup",
+            0,
+            "success",
+            false,
+            "Restored SAK ID from .sakkey backup",
+        );
+        Ok(id)
+    })
+}
+
+/// Computes live Security Audit posture metrics from SQLite & active vault lock table.
+#[tauri::command]
+pub fn get_security_audit_summary(
+    state: State<'_, AppState>,
+) -> Result<SecurityAuditSummary, SakError> {
+    let unlocked = state.unlocked_vault_ids().len();
+    state.with_identity_mgr(|mgr| build_security_audit_summary(mgr, unlocked))
 }

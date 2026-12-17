@@ -9,6 +9,7 @@ pub mod db;
 pub mod dpapi;
 pub mod envelope;
 pub mod error;
+pub mod guardian;
 pub mod identity;
 pub mod kdf;
 pub mod lab_bench;
@@ -17,6 +18,7 @@ pub mod pqc;
 pub mod sakpub;
 pub mod signatures;
 pub mod stream;
+pub mod vault;
 
 use std::path::{Path, PathBuf};
 

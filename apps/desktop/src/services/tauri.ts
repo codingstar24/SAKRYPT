@@ -11,14 +11,21 @@ import {
   ImportContactOutcomeSchema,
   InputPathSummarySchema,
   JobProgressEventSchema,
+  KeyBackupExportOutcomeSchema,
   OfflineUpdateCheckResultSchema,
   OperationHistoryItemSchema,
   PackageInspectionSchema,
   SakIdentitySummarySchema,
+  SakKeyPreviewSchema,
   SakSigFileSchema,
+  SecurityAuditSummarySchema,
   SignatureVerificationResultSchema,
   SystemRuntimeInfoSchema,
+  VaultIntegrityReportSchema,
+  VaultItemEntrySchema,
+  VaultSummarySchema,
   type AppSettings,
+  type ArgonPreset,
   type ContactRecord,
   type DecryptRequest,
   type EncryptRequest,
@@ -26,13 +33,19 @@ import {
   type ImportContactOutcome,
   type InputPathSummary,
   type JobProgressEvent,
+  type KeyBackupExportOutcome,
   type OfflineUpdateCheckResult,
   type OperationHistoryItem,
   type PackageInspection,
   type SakIdentitySummary,
+  type SakKeyPreview,
   type SakSigFile,
+  type SecurityAuditSummary,
   type SignatureVerificationResult,
   type SystemRuntimeInfo,
+  type VaultIntegrityReport,
+  type VaultItemEntry,
+  type VaultSummary,
 } from "@sakrypt/shared";
 import { z } from "zod";
 
@@ -428,4 +441,132 @@ export async function subscribeDragDrop(
       onEvent({ kind: "drop", paths: event.payload.paths });
     }
   });
+}
+
+// ============================================================================
+// Phase 6: Secure Vaults, Key Guardian & Live Security Audit IPC
+// ============================================================================
+
+export async function createVault(
+  name: string,
+  filePath: string,
+  password: string,
+  argonPreset: ArgonPreset,
+): Promise<VaultSummary> {
+  const raw = await invoke<unknown>("create_vault_cmd", {
+    name,
+    filePath,
+    password,
+    argonPreset,
+  });
+  return VaultSummarySchema.parse(raw);
+}
+
+export async function openExistingVault(
+  filePath: string,
+  nameOverride: string | null = null,
+): Promise<VaultSummary> {
+  const raw = await invoke<unknown>("open_vault_cmd", {
+    nameOverride,
+    filePath,
+  });
+  return VaultSummarySchema.parse(raw);
+}
+
+export async function listVaults(): Promise<VaultSummary[]> {
+  if (!isTauriRuntime()) return [];
+  const raw = await invoke<unknown>("list_vaults_cmd");
+  return z.array(VaultSummarySchema).parse(raw);
+}
+
+export async function unlockVault(
+  vaultId: string,
+  password: string,
+): Promise<VaultItemEntry[]> {
+  const raw = await invoke<unknown>("unlock_vault_cmd", { vaultId, password });
+  return z.array(VaultItemEntrySchema).parse(raw);
+}
+
+export async function lockVault(vaultId: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke("lock_vault_cmd", { vaultId });
+}
+
+export async function listVaultItems(vaultId: string): Promise<VaultItemEntry[]> {
+  if (!isTauriRuntime()) return [];
+  const raw = await invoke<unknown>("list_vault_items_cmd", { vaultId });
+  return z.array(VaultItemEntrySchema).parse(raw);
+}
+
+export async function addVaultFiles(
+  vaultId: string,
+  filePaths: string[],
+): Promise<VaultItemEntry[]> {
+  const raw = await invoke<unknown>("add_vault_files_cmd", { vaultId, filePaths });
+  return z.array(VaultItemEntrySchema).parse(raw);
+}
+
+export async function extractVaultItem(
+  vaultId: string,
+  itemId: string,
+  destPath: string,
+): Promise<void> {
+  await invoke("extract_vault_item_cmd", { vaultId, itemId, destPath });
+}
+
+export async function removeVaultItem(
+  vaultId: string,
+  itemId: string,
+): Promise<VaultItemEntry[]> {
+  const raw = await invoke<unknown>("remove_vault_item_cmd", { vaultId, itemId });
+  return z.array(VaultItemEntrySchema).parse(raw);
+}
+
+export async function verifyVaultIntegrity(vaultId: string): Promise<VaultIntegrityReport> {
+  const raw = await invoke<unknown>("verify_vault_integrity_cmd", { vaultId });
+  return VaultIntegrityReportSchema.parse(raw);
+}
+
+export async function deleteVault(vaultId: string, deleteFile = false): Promise<void> {
+  await invoke("delete_vault_cmd", { vaultId, deleteFile });
+}
+
+export async function subscribeVaultsLocked(onLocked: () => void): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => undefined;
+  return listen("sakrypt://vaults-locked", () => onLocked());
+}
+
+export async function exportSakkeyBackup(params: {
+  identityId: string;
+  identityPassphrase: string | null;
+  backupPassphrase: string;
+  argonPreset: ArgonPreset;
+  recoveryContactId: string | null;
+  outputPath: string;
+}): Promise<KeyBackupExportOutcome> {
+  const raw = await invoke<unknown>("export_sakkey_backup_cmd", params);
+  return KeyBackupExportOutcomeSchema.parse(raw);
+}
+
+export async function previewSakkeyBackup(backupPath: string): Promise<SakKeyPreview> {
+  const raw = await invoke<unknown>("preview_sakkey_backup_cmd", { backupPath });
+  return SakKeyPreviewSchema.parse(raw);
+}
+
+export async function restoreSakkeyBackup(params: {
+  backupPath: string;
+  backupPassphrase: string | null;
+  recoveryIdentityId: string | null;
+  recoveryIdentityPassphrase: string | null;
+  localPassphrase: string | null;
+  overrideName: string | null;
+}): Promise<SakIdentitySummary> {
+  const raw = await invoke<unknown>("restore_sakkey_backup_cmd", params);
+  return SakIdentitySummarySchema.parse(raw);
+}
+
+export async function fetchSecurityAuditSummary(): Promise<SecurityAuditSummary | null> {
+  if (!isTauriRuntime()) return null;
+  const raw = await invoke<unknown>("get_security_audit_summary");
+  return SecurityAuditSummarySchema.parse(raw);
 }

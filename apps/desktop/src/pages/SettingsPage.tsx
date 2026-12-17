@@ -306,6 +306,27 @@ export function SettingsPage() {
             </label>
 
             <div>
+              <label className={styles.fieldLabel}>Vault Inactivity Auto-Lock Timeout</label>
+              <SegmentedControl<"5" | "15" | "30" | "60">
+                ariaLabel="Vault inactivity auto-lock timeout"
+                value={
+                  (["5", "15", "30", "60"].includes(String(settings.autoLockMinutes))
+                    ? String(settings.autoLockMinutes)
+                    : "15") as "5" | "15" | "30" | "60"
+                }
+                onChange={(v) =>
+                  void persistSettings({ autoLockMinutes: Number(v) }, "Auto-lock timeout saved")
+                }
+                options={[
+                  { value: "5", label: "5 min" },
+                  { value: "15", label: "15 min" },
+                  { value: "30", label: "30 min" },
+                  { value: "60", label: "60 min" },
+                ]}
+              />
+            </div>
+
+            <div>
               <Button
                 size="sm"
                 variant="secondary"

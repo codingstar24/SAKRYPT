@@ -308,3 +308,47 @@ export const OfflineUpdateCheckResultSchema = z.object({
   message: z.string(),
 });
 export type OfflineUpdateCheckResult = z.infer<typeof OfflineUpdateCheckResultSchema>;
+
+export const VaultIntegrityReportSchema = z.object({
+  vaultId: z.string(),
+  verifiedItems: z.number().int().nonnegative(),
+  verifiedBytes: z.number().nonnegative(),
+  verifiedAt: z.string(),
+});
+export type VaultIntegrityReport = z.infer<typeof VaultIntegrityReportSchema>;
+
+export const KeyBackupExportOutcomeSchema = z.object({
+  outputPath: z.string(),
+  fileSha256Hex: z.string(),
+  printableKitText: z.string(),
+});
+export type KeyBackupExportOutcome = z.infer<typeof KeyBackupExportOutcomeSchema>;
+
+export const SakKeyPreviewSchema = z.object({
+  identityName: z.string(),
+  identityFingerprint: z.string(),
+  backedUpAt: z.string(),
+  hasRecoveryRecipient: z.boolean(),
+  recoveryRecipientFingerprint: z.string().nullable(),
+  recoveryRecipientName: z.string().nullable(),
+  matchingLocalRecoveryId: z.string().nullable(),
+});
+export type SakKeyPreview = z.infer<typeof SakKeyPreviewSchema>;
+
+export const SecurityAuditSummarySchema = z.object({
+  dpapiActive: z.boolean(),
+  offlineEnforced: z.boolean(),
+  profileId: z.string(),
+  activeIdentities: z.number().int().nonnegative(),
+  passphraseUnprotectedIdentities: z.number().int().nonnegative(),
+  staleBackupIdentities: z.number().int().nonnegative(),
+  unverifiedContacts: z.number().int().nonnegative(),
+  verifiedContacts: z.number().int().nonnegative(),
+  totalVaults: z.number().int().nonnegative(),
+  unlockedVaults: z.number().int().nonnegative(),
+  unverifiedVaults: z.number().int().nonnegative(),
+  workingSetMiB: z.number().nonnegative().optional(),
+  workingSetMib: z.number().nonnegative().optional(),
+  autoLockMinutes: z.number().int().nonnegative(),
+});
+export type SecurityAuditSummary = z.infer<typeof SecurityAuditSummarySchema>;

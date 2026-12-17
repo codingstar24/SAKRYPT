@@ -1,0 +1,55 @@
+.padlockWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.shackle {
+  transform-box: fill-box;
+  transform-origin: 17px 10px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shackleUnlocked {
+  transform: translateY(-2px) rotate(-18deg);
+}
+
+.contentsWrap {
+  transition: filter 220ms ease, opacity 220ms ease;
+}
+
+.contentsBlurred {
+  filter: blur(8px);
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
+.timerPulse {
+  animation: sak-timer-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sak-timer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shackle,
+  .contentsWrap {
+    transition: none;
+  }
+  .timerPulse {
+    animation: none;
+  }
+}

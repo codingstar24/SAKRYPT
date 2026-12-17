@@ -16,6 +16,79 @@ use crate::{
     PRODUCTION_PROFILE_ID, SakError, SakErrorCode, SakResult, current_process_memory_bytes,
 };
 
+/// Live system & security posture check returned to Security Audit (`M08`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecurityAuditSummary {
+    /// Whether Windows DPAPI private-key sealing is active.
+    pub dpapi_active: bool,
+    /// Constant offline egress enforcement flag.
+    pub offline_enforced: bool,
+    /// Active crypto profile (`PQ1`).
+    pub profile_id: String,
+    /// Number of non-archived local SAK IDs.
+    pub active_identities: usize,
+    /// Count of local SAK IDs lacking a secondary passphrase layer over DPAPI.
+    pub passphrase_unprotected_identities: usize,
+    /// Count of active local SAK IDs needing a Key Guardian backup.
+    pub stale_backup_identities: usize,
+    /// Count of contacts still unverified out-of-band.
+    pub unverified_contacts: usize,
+    /// Count of verified contacts.
+    pub verified_contacts: usize,
+    /// Total vaults tracked locally.
+    pub total_vaults: usize,
+    /// Currently unlocked vaults holding CEKs in RAM.
+    pub unlocked_vaults: usize,
+    /// Vaults that have never been integrity-verified.
+    pub unverified_vaults: usize,
+    /// Current working set memory in MiB.
+    pub working_set_mib: f64,
+    /// App auto-lock timeout setting (minutes).
+    pub auto_lock_minutes: u32,
+}
+
+/// Computes live local security audit posture from SQLite, vault lock map, and runtime metrics.
+///
+/// # Errors
+///
+/// Returns [`SakError`] if database queries fail.
+pub fn build_security_audit_summary(
+    mgr: &IdentityManager,
+    unlocked_vaults: usize,
+) -> SakResult<SecurityAuditSummary> {
+    let ids = mgr.list_identities(false)?;
+    let contacts = mgr.list_contacts()?;
+    let vaults = mgr.db().list_vaults()?;
+    let settings = load_settings(mgr.db())?;
+    let (ws, _) = current_process_memory_bytes();
+
+    Ok(SecurityAuditSummary {
+        dpapi_active: cfg!(windows),
+        offline_enforced: true,
+        profile_id: PRODUCTION_PROFILE_ID.to_string(),
+        active_identities: ids.len(),
+        passphrase_unprotected_identities: ids.iter().filter(|i| !i.has_passphrase_layer).count(),
+        stale_backup_identities: ids.iter().filter(|i| i.backup_stale).count(),
+        unverified_contacts: contacts
+            .iter()
+            .filter(|c| c.trust_state == "unverified")
+            .count(),
+        verified_contacts: contacts
+            .iter()
+            .filter(|c| c.trust_state == "verified")
+            .count(),
+        total_vaults: vaults.len(),
+        unlocked_vaults,
+        unverified_vaults: vaults
+            .iter()
+            .filter(|v| v.last_verified_at.is_none())
+            .count(),
+        working_set_mib: (ws as f64) / (1024.0 * 1024.0),
+        auto_lock_minutes: settings.auto_lock_minutes,
+    })
+}
+
 const SETTINGS_DB_KEY: &str = "app_settings_v1";
 
 /// Application settings persisted locally in SQLite (`settings` table).

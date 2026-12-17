@@ -70,6 +70,30 @@ pub struct ContactRow {
     pub public_bundle_json: String,
 }
 
+/// Stored metadata row for a local `.sakvault` encrypted vault container.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultRow {
+    /// Unique vault identifier.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Absolute `.sakvault` file path on disk.
+    pub file_path: String,
+    /// Item count stored inside encrypted vault index.
+    pub item_count: usize,
+    /// Total plaintext byte sum across items.
+    pub total_plaintext_bytes: u64,
+    /// Vault `.sakvault` container byte size on disk.
+    pub container_size_bytes: u64,
+    /// ISO-8601 creation timestamp.
+    pub created_at: String,
+    /// Timestamp when last unlocked.
+    pub last_unlocked_at: Option<String>,
+    /// Timestamp when last integrity verified.
+    pub last_verified_at: Option<String>,
+}
+
 /// Sanitized operation history row (§11, §24).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -342,7 +366,9 @@ impl MetadataDb {
                 "Identity not found.",
             ));
         }
-        let reg_id = format!("bak-{}-{}", id, timestamp.replace([':', '.'], "-"));
+        static BAK_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let seq = BAK_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let reg_id = format!("bak-{}-{}-{seq}", id, timestamp.replace([':', '.'], "-"));
         self.conn.execute(
             "INSERT INTO backup_registry (id, identity_id, backup_kind, created_at, recovery_recipient_fp)
              VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -591,6 +617,141 @@ impl MetadataDb {
         )?;
         Ok(())
     }
+
+    /// Inserts or updates a `.sakvault` metadata row.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::EStorage`] on SQL failure.
+    pub fn upsert_vault(&self, row: &VaultRow) -> SakResult<()> {
+        self.conn.execute(
+            "INSERT INTO vaults (
+                id, name, file_path, item_count, total_plaintext_bytes,
+                container_size_bytes, created_at, last_unlocked_at, last_verified_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            ON CONFLICT(file_path) DO UPDATE SET
+                name = excluded.name,
+                item_count = excluded.item_count,
+                total_plaintext_bytes = excluded.total_plaintext_bytes,
+                container_size_bytes = excluded.container_size_bytes,
+                last_unlocked_at = COALESCE(excluded.last_unlocked_at, vaults.last_unlocked_at),
+                last_verified_at = COALESCE(excluded.last_verified_at, vaults.last_verified_at)",
+            params![
+                row.id,
+                row.name,
+                row.file_path,
+                i64::try_from(row.item_count).unwrap_or(i64::MAX),
+                i64::try_from(row.total_plaintext_bytes).unwrap_or(i64::MAX),
+                i64::try_from(row.container_size_bytes).unwrap_or(i64::MAX),
+                row.created_at,
+                row.last_unlocked_at,
+                row.last_verified_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Lists all tracked vaults ordered by creation timestamp descending.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::EStorage`] on SQL failure.
+    pub fn list_vaults(&self) -> SakResult<Vec<VaultRow>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, file_path, item_count, total_plaintext_bytes,
+                    container_size_bytes, created_at, last_unlocked_at, last_verified_at
+             FROM vaults ORDER BY created_at DESC",
+        )?;
+        let rows = stmt.query_map([], map_vault_row)?;
+        let mut out = Vec::new();
+        for item in rows {
+            out.push(item?);
+        }
+        Ok(out)
+    }
+
+    /// Fetches a tracked vault row by ID.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::EStorage`] on SQL failure.
+    pub fn get_vault(&self, id: &str) -> SakResult<Option<VaultRow>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, file_path, item_count, total_plaintext_bytes,
+                    container_size_bytes, created_at, last_unlocked_at, last_verified_at
+             FROM vaults WHERE id = ?1",
+        )?;
+        Ok(stmt.query_row(params![id], map_vault_row).optional()?)
+    }
+
+    /// Updates vault item counts, byte sizes, and optional timestamps after a vault mutation.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::ENotFound`] if missing.
+    pub fn update_vault_stats(
+        &self,
+        id: &str,
+        item_count: usize,
+        total_plaintext_bytes: u64,
+        container_size_bytes: u64,
+        last_unlocked_at: Option<&str>,
+        last_verified_at: Option<&str>,
+    ) -> SakResult<()> {
+        let changed = self.conn.execute(
+            "UPDATE vaults SET
+                item_count = ?2,
+                total_plaintext_bytes = ?3,
+                container_size_bytes = ?4,
+                last_unlocked_at = COALESCE(?5, last_unlocked_at),
+                last_verified_at = COALESCE(?6, last_verified_at)
+             WHERE id = ?1",
+            params![
+                id,
+                i64::try_from(item_count).unwrap_or(i64::MAX),
+                i64::try_from(total_plaintext_bytes).unwrap_or(i64::MAX),
+                i64::try_from(container_size_bytes).unwrap_or(i64::MAX),
+                last_unlocked_at,
+                last_verified_at,
+            ],
+        )?;
+        if changed == 0 {
+            return Err(SakError::new(SakErrorCode::ENotFound, "Vault not found."));
+        }
+        Ok(())
+    }
+
+    /// Removes a tracked vault entry from SQLite.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SakErrorCode::ENotFound`] if missing.
+    pub fn delete_vault(&self, id: &str) -> SakResult<()> {
+        let changed = self
+            .conn
+            .execute("DELETE FROM vaults WHERE id = ?1", params![id])?;
+        if changed == 0 {
+            return Err(SakError::new(SakErrorCode::ENotFound, "Vault not found."));
+        }
+        Ok(())
+    }
+}
+
+fn map_vault_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<VaultRow> {
+    let cnt: i64 = r.get(3)?;
+    let pt: i64 = r.get(4)?;
+    let sz: i64 = r.get(5)?;
+    Ok(VaultRow {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        file_path: r.get(2)?,
+        item_count: usize::try_from(cnt).unwrap_or(0),
+        total_plaintext_bytes: u64::try_from(pt).unwrap_or(0),
+        container_size_bytes: u64::try_from(sz).unwrap_or(0),
+        created_at: r.get(6)?,
+        last_unlocked_at: r.get(7)?,
+        last_verified_at: r.get(8)?,
+    })
 }
 
 fn map_identity_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<IdentityRow> {

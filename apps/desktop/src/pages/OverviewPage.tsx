@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { Badge, Banner, Button, Card, EmptyState, Skeleton, Tooltip, VirtualList } from "@/components";
 import { PageHeader } from "@/components/PageHeader";
-import { clearOperations } from "@/services/tauri";
+import { clearOperations, listVaults } from "@/services/tauri";
 import { useAppStore } from "@/stores/appStore";
 import { useIdentityStore } from "@/stores/identityStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -35,6 +36,16 @@ export function OverviewPage() {
     null;
   const verifiedContacts = contacts.filter((c) => c.trustState === "verified").length;
   const staleBackups = identities.filter((i) => !i.archived && i.backupStale).length;
+
+  const [vaultCounts, setVaultCounts] = useState({ unlocked: 0, total: 0 });
+  useEffect(() => {
+    void listVaults().then((list) => {
+      setVaultCounts({
+        unlocked: list.filter((v) => !v.locked).length,
+        total: list.length,
+      });
+    });
+  }, []);
 
   return (
     <div>
@@ -105,7 +116,7 @@ export function OverviewPage() {
           </Card>
           <Card title="Vaults" subtitle="Encrypted containers">
             <div className="tnum" style={{ fontSize: "1.75rem", fontWeight: 600 }}>
-              0 / 0
+              {String(vaultCounts.unlocked)} / {String(vaultCounts.total)}
             </div>
             <p className="text-caption" style={{ marginTop: "6px" }}>
               Unlocked / Total .sakvault
