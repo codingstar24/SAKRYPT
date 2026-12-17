@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CommandPalette, OfflineDocsModal, ToastContainer } from "@/components";
 import { fetchRuntimeInfo, lockAllVaultsCommand } from "@/services/tauri";
 import { useAppStore } from "@/stores/appStore";
+import { useIdentityStore } from "@/stores/identityStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { useToastStore } from "@/stores/toastStore";
 import { cx } from "@/utils/cx";
@@ -16,12 +17,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const setRuntimeInfo = useAppStore((s) => s.setRuntimeInfo);
   const markVaultsLocked = useAppStore((s) => s.markVaultsLocked);
+  const refreshIdentities = useIdentityStore((s) => s.refreshAll);
   const syncFromSystem = useThemeStore((s) => s.syncFromSystem);
   const pushToast = useToastStore((s) => s.push);
 
   useEffect(() => {
     void fetchRuntimeInfo().then(setRuntimeInfo);
-  }, [setRuntimeInfo]);
+    void refreshIdentities();
+  }, [refreshIdentities, setRuntimeInfo]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;

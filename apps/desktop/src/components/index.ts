@@ -13,6 +13,8 @@ export {
 export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export { OfflineDocsModal } from "./OfflineDocsModal";
+export { PasswordStrengthMeter, type PasswordStrengthMeterProps } from "./PasswordStrengthMeter";
+export { QrExportModal, type QrExportModalProps } from "./QrExportModal";
 export {
   SegmentedControl,
   type SegmentedControlProps,

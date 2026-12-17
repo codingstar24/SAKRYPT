@@ -61,3 +61,12 @@ Every architectural judgment call or clarification beyond `PROMPT.md` is logged 
 - **Context:** Section 8.1 specifies following the KEM + HKDF + AES-KW recipient conventions of RFC 9936 while Section 9 specifies the `.sak` v1 binary section table format.
 - **Decision:** Implement the exact RFC 9936 cryptographic key-encapsulation pipeline (`ML-KEM-1024 -> HKDF-SHA-256 -> AES-256-KW`) inside SAKRYPT's bounded `.sak` v1 binary container rather than ASN.1 DER `EnvelopedData`.
 - **Consequences:** Simpler, fuzz-hardened bounded length parsing without ASN.1 BER/DER parser attack surface, while maintaining RFC 9936 cryptographic security semantics.
+
+## ADR-008: Multi-Part ISO-18004 QR Sheet for 4.18 KB `.sakpub` Bundles
+- **Date:** 2026-12-17
+- **Context:** A `PQ1` SAK ID public bundle contains a 1,568-byte `ML-KEM-1024` encapsulation key and a 2,592-byte `ML-DSA-87` verifying key (4,160+ incompressible bytes). Standard ISO/IEC 18004 QR Version 40-L holds at most 2,953 binary bytes.
+- **Options:**
+  1. Shrink/hash public keys in QR (impossible without an online key lookup server, violating Section 6 offline operation).
+  2. Partition the deflated `SAKPUBZ1:` payload into 3 crisp, medium-density ISO-18004 QR parts (`SAKQR1:1/3:...`, `2/3:...`, `3/3:...`) rendered onto a single downloadable PNG card (plus frame-by-frame display in the UI) and reassembled automatically by `jsQR` quadrant scanning on import.
+- **Decision:** Option 2.
+- **Consequences:** Full lossless offline QR export/import round-trip for complete `PQ1` public keys with zero server dependency and high scan reliability.

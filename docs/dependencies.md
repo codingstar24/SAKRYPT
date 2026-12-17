@@ -15,6 +15,9 @@ Every dependency is pinned via `Cargo.lock` and `pnpm-lock.yaml`, justified belo
 | `sha2` / `sha3` | `0.11.3` / `0.12.0` | MIT / Apache-2.0 | SHA-256 and SHA3-256 digests | RustCrypto official crates |
 | `zeroize` / `subtle` | `1.9.2` / `2.6.1` | MIT / Apache-2.0 / BSD-3-Clause | Secret zeroization on drop & constant-time comparisons | Memory safety guarantees |
 | `getrandom` / `rand` | `0.4.4` / `0.10.5` | MIT / Apache-2.0 | OS cryptographic RNG (`BCryptGenRandom` on Windows) | All keys, salts, nonces |
+| `rusqlite` | `0.39.0` | MIT | Bundled SQLite metadata store (`WAL` mode) | Never stores plaintext secrets |
+| `windows` | `0.62.2` | MIT / Apache-2.0 | Windows DPAPI (`CryptProtectData` / `CryptUnprotectData`) | Seals local private key blobs |
+| `flate2` / `base64` | `1.1.x` / `0.23.1` | MIT / Apache-2.0 | Deflate + Base64 encoding for `.sakpub` QR transport | Compact offline identity exchange |
 | `hex` | `0.4.3` | MIT / Apache-2.0 | Monospace fingerprint and ID encoding | Canonical uppercase hex |
 | `tauri` | `2.13.1` | MIT / Apache-2.0 | Desktop shell (WebView2 on Windows) | Official Tauri 2 stable |
 | `tauri-build` | `2.8.1` | MIT / Apache-2.0 | Build-time resource embedding | Build dependency only |
@@ -36,7 +39,8 @@ Every dependency is pinned via `Cargo.lock` and `pnpm-lock.yaml`, justified belo
 | `react-router-dom` | `6.30.x` | MIT | Client-side navigation across 11 sections | Per Section 4.2 |
 | `zustand` | `5.1.0` | MIT | Lightweight deterministic UI state | Per Section 4.2 |
 | `lucide-react` | `1.94.0` | ISC | Tree-shaken SVG icon library | Zero icon fonts |
-| `zod` | `4.6.x` (or `3.x`) | MIT | Runtime validation at IPC boundary | Shared contract validation |
+| `qrcode` / `jsqr` | `1.5.4` / `1.4.0` | MIT / Apache-2.0 | Offline QR sheet rendering & image scanning for `.sakpub` | Zero network barcode transport |
+| `zod` | `3.25.76` | MIT | Runtime validation at IPC boundary | Shared contract validation |
 | `@fontsource-variable/inter` | `5.3.2` | OFL-1.1 | Self-hosted Inter Variable UI font (latin subset) | Zero network font fetches |
 | `@fontsource/jetbrains-mono` | `5.3.1` | OFL-1.1 | Self-hosted monospace font for fingerprints/hex | Zero network font fetches |
 | `@tauri-apps/api` | `2.13.0` | MIT / Apache-2.0 | Tauri 2 IPC invoke & event listeners | Local IPC only |

@@ -16,6 +16,7 @@ import {
   Vault,
 } from "lucide-react";
 import { useAppStore } from "@/stores/appStore";
+import { useIdentityStore } from "@/stores/identityStore";
 import { useToastStore } from "@/stores/toastStore";
 import { lockAllVaultsCommand } from "@/services/tauri";
 import { cx } from "@/utils/cx";
@@ -45,8 +46,30 @@ export function Sidebar() {
   const collapsed = useAppStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const markVaultsLocked = useAppStore((s) => s.markVaultsLocked);
+  const identities = useIdentityStore((s) => s.identities);
+  const activeIdentityId = useIdentityStore((s) => s.activeIdentityId);
   const pushToast = useToastStore((s) => s.push);
   const location = useLocation();
+
+  const activeIdentity = useMemo(
+    () =>
+      identities.find((i) => i.id === activeIdentityId && !i.archived) ??
+      identities.find((i) => !i.archived) ??
+      null,
+    [activeIdentityId, identities],
+  );
+
+  const initials = useMemo(() => {
+    if (!activeIdentity) return "ID";
+    return (
+      activeIdentity.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? "")
+        .join("") || "ID"
+    );
+  }, [activeIdentity]);
 
   const activeIndex = useMemo(() => {
     const idx = NAV_ITEMS.findIndex((item) => item.to === location.pathname);
@@ -60,11 +83,15 @@ export function Sidebar() {
     >
       <NavLink to="/sak-id" className={styles.identityCard} title="Active SAK ID">
         <span className={styles.avatar} aria-hidden="true">
-          ID
+          {initials}
         </span>
         <div className={styles.identityText}>
-          <div className={styles.identityName}>No Active SAK ID</div>
-          <div className={styles.identitySub}>Create in Phase 2</div>
+          <div className={styles.identityName}>
+            {activeIdentity ? activeIdentity.name : "Create SAK ID"}
+          </div>
+          <div className={styles.identitySub}>
+            {activeIdentity ? activeIdentity.shortFingerprint : "No active identity"}
+          </div>
         </div>
       </NavLink>
 

@@ -1,10 +1,12 @@
 import { lazy, Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { FileCheck2, Fingerprint, KeyRound, Lock, Unlock, Users, Vault } from "lucide-react";
+import { FileCheck2, KeyRound, Lock, Unlock, Vault } from "lucide-react";
 import { Card, Skeleton } from "@/components";
 import { AppShell } from "@/layouts/AppShell";
 import { ModuleViewPage } from "@/pages/ModuleViewPage";
 import { OverviewPage } from "@/pages/OverviewPage";
+import { RecipientsPage } from "@/pages/RecipientsPage";
+import { SakIdPage } from "@/pages/SakIdPage";
 import { SecurityAuditPage } from "@/pages/SecurityAuditPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
@@ -26,19 +28,7 @@ export function AppRoutes() {
     <AppShell>
       <Routes>
         <Route path="/" element={<OverviewPage />} />
-        <Route
-          path="/sak-id"
-          element={
-            <ModuleViewPage
-              title="SAK ID"
-              description="Manage separate post-quantum encryption (ML-KEM-1024) and signing (ML-DSA-87) identities."
-              milestoneLabel="Phase 2"
-              icon={<Fingerprint size={24} strokeWidth={1.6} />}
-              emptyTitle="SAK ID keystore arrives in Phase 2"
-              emptyDescription="Phase 1 builds the ML-KEM-1024 / ML-DSA-87 core; Phase 2 wires DPAPI key storage, QR/clipboard/.sakpub export, and fingerprint verification."
-            />
-          }
-        />
+        <Route path="/sak-id" element={<SakIdPage />} />
         <Route
           path="/encrypt"
           element={
@@ -78,19 +68,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route
-          path="/recipients"
-          element={
-            <ModuleViewPage
-              title="Recipients"
-              description="Imported .sakpub public identities with explicit out-of-band fingerprint trust states."
-              milestoneLabel="Phase 2–3"
-              icon={<Users size={24} strokeWidth={1.6} />}
-              emptyTitle="Recipient directory arrives in Phase 2"
-              emptyDescription="Import public identities via .sakpub file, QR image, or clipboard text, and verify fingerprints side by side."
-            />
-          }
-        />
+        <Route path="/recipients" element={<RecipientsPage />} />
         <Route
           path="/key-guardian"
           element={

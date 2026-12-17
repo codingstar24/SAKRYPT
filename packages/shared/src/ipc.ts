@@ -66,6 +66,21 @@ export const ContactRecordSchema = z.object({
 });
 export type ContactRecord = z.infer<typeof ContactRecordSchema>;
 
+export const ImportContactOutcomeSchema = z.object({
+  contact: ContactRecordSchema,
+  duplicateMatched: z.boolean(),
+  nameSuffixed: z.boolean(),
+});
+export type ImportContactOutcome = z.infer<typeof ImportContactOutcomeSchema>;
+
+export const ExportIdentityBundlesSchema = z.object({
+  sakpubJson: z.string(),
+  qrPayload: z.string(),
+  fingerprint: z.string(),
+  name: z.string(),
+});
+export type ExportIdentityBundles = z.infer<typeof ExportIdentityBundlesSchema>;
+
 export const EncryptionModeSchema = z.enum(["personal", "recipient", "password"]);
 export type EncryptionMode = z.infer<typeof EncryptionModeSchema>;
 

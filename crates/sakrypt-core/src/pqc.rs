@@ -156,6 +156,16 @@ pub struct IdentitySecretSeeds {
     pub internal_id: [u8; 16],
 }
 
+impl std::fmt::Debug for IdentitySecretSeeds {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IdentitySecretSeeds")
+            .field("internal_id", &hex::encode(self.internal_id))
+            .field("kem_seed", &"[REDACTED]")
+            .field("dsa_seed", &"[REDACTED]")
+            .finish()
+    }
+}
+
 impl IdentitySecretSeeds {
     /// Generates a brand new SAK ID with two independent OS-RNG seeds and derived public bundle.
     ///

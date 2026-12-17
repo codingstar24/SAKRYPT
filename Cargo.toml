@@ -28,6 +28,21 @@ dbg_macro = "deny"
 print_stdout = "warn"
 print_stderr = "warn"
 
+[profile.dev.package.argon2]
+opt-level = 2
+
+[profile.dev.package.blake2]
+opt-level = 2
+
+[profile.dev.package.dryoc]
+opt-level = 2
+
+[profile.dev.package.ml-kem]
+opt-level = 2
+
+[profile.dev.package.ml-dsa]
+opt-level = 2
+
 [profile.release]
 opt-level = 3
 lto = "thin"

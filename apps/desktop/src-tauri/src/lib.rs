@@ -93,7 +93,9 @@ pub fn run() -> tauri::Result<()> {
             let _ = std::fs::create_dir_all(&staging_dir);
             let _ = sakrypt_core::sweep_stale_temp_files(&staging_dir);
 
-            app.manage(AppState::new(data_dir, portable_mode));
+            let state = AppState::new(data_dir, portable_mode)
+                .map_err(|e| std::io::Error::other(e.message))?;
+            app.manage(state);
             setup_tray(app)?;
             Ok(())
         })
@@ -112,6 +114,19 @@ pub fn run() -> tauri::Result<()> {
             commands::set_native_frame,
             commands::set_minimize_to_tray,
             commands::lock_all_vaults,
+            commands::list_identities,
+            commands::create_identity,
+            commands::rename_identity,
+            commands::set_identity_archived,
+            commands::delete_identity,
+            commands::export_identity_bundles,
+            commands::export_identity_to_file,
+            commands::list_contacts,
+            commands::import_contact_bundle,
+            commands::import_contact_from_file,
+            commands::verify_contact,
+            commands::update_contact_meta,
+            commands::delete_contact,
         ])
         .run(tauri::generate_context!())
 }

@@ -11,11 +11,22 @@ import {
 import { Badge, Banner, Button, Card, EmptyState, Skeleton, Tooltip } from "@/components";
 import { PageHeader } from "@/components/PageHeader";
 import { useAppStore } from "@/stores/appStore";
+import { useIdentityStore } from "@/stores/identityStore";
 
 export function OverviewPage() {
   const navigate = useNavigate();
   const runtimeInfo = useAppStore((s) => s.runtimeInfo);
   const openDocs = useAppStore((s) => s.openDocs);
+  const identities = useIdentityStore((s) => s.identities);
+  const contacts = useIdentityStore((s) => s.contacts);
+  const activeIdentityId = useIdentityStore((s) => s.activeIdentityId);
+
+  const activeIdentity =
+    identities.find((i) => i.id === activeIdentityId && !i.archived) ??
+    identities.find((i) => !i.archived) ??
+    null;
+  const verifiedContacts = contacts.filter((c) => c.trustState === "verified").length;
+  const staleBackups = identities.filter((i) => !i.archived && i.backupStale).length;
 
   return (
     <div>
@@ -49,21 +60,39 @@ export function OverviewPage() {
             "Experimental software — not yet independently audited. Never claim absolute security."}
         </Banner>
 
+        {staleBackups > 0 && (
+          <Banner
+            tone="warning"
+            title={`${String(staleBackups)} SAK ID backup(s) missing or stale`}
+            action={
+              <Button size="sm" variant="primary" onClick={() => navigate("/key-guardian")}>
+                Open Key Guardian
+              </Button>
+            }
+          >
+            DPAPI binds private keys to your Windows user account. Export an encrypted backup kit before storing critical archives.
+          </Banner>
+        )}
+
         <div className="grid-4">
-          <Card title="Identities" subtitle="Local SAK IDs">
+          <Card title="Identities" subtitle={activeIdentity ? `Active: ${activeIdentity.name}` : "Local SAK IDs"}>
             <div className="tnum" style={{ fontSize: "1.75rem", fontWeight: 600 }}>
-              0
+              {String(identities.filter((i) => !i.archived).length)}
             </div>
             <p className="text-caption" style={{ marginTop: "6px" }}>
-              ML-KEM-1024 + ML-DSA-87 keypairs
+              {activeIdentity ? (
+                <span className="mono">{activeIdentity.shortFingerprint}</span>
+              ) : (
+                "ML-KEM-1024 + ML-DSA-87 keypairs"
+              )}
             </p>
           </Card>
           <Card title="Recipients" subtitle="Imported contacts">
             <div className="tnum" style={{ fontSize: "1.75rem", fontWeight: 600 }}>
-              0
+              {String(contacts.length)}
             </div>
             <p className="text-caption" style={{ marginTop: "6px" }}>
-              Verified public identities
+              {String(verifiedContacts)} verified · {String(contacts.length - verifiedContacts)} unverified
             </p>
           </Card>
           <Card title="Vaults" subtitle="Encrypted containers">

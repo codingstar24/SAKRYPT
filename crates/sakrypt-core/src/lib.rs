@@ -4,11 +4,15 @@
 //! storage protection, `.sak` / `.sakvault` containers, and local metadata
 //! persistence reside strictly inside this crate.
 
+pub mod db;
+pub mod dpapi;
 pub mod envelope;
 pub mod error;
+pub mod identity;
 pub mod kdf;
 pub mod lab_bench;
 pub mod pqc;
+pub mod sakpub;
 pub mod stream;
 
 use std::path::{Path, PathBuf};
