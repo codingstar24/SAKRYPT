@@ -1,4 +1,4 @@
-# Build artifacts
+# Build artifacts & release binary folders
 /target
 **/target
 /dist
@@ -7,10 +7,35 @@
 **/.vite
 /apps/desktop/src-tauri/gen
 /apps/desktop/src-tauri/target
+/Application
 
-# Temporary test outputs and runtime user data
+# Temporary outputs, private keys, and runtime user data (NEVER commit secrets)
 *.sak.tmp
 *.sakvault.tmp
+*.sakvlt.tmp
+*.sakkey
+*.sakvault
+*.saksig
+!tests/test-vectors/**/*.saksig
+*.sak
+!tests/test-vectors/**/*.sak
+!tests/fuzz/corpus/**/*
+*.sakpub
+!tests/test-vectors/**/*.sakpub
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.env.*
+sakrypt-data/
+keys/
+staging/
 *.log
 *.tsbuildinfo
 .sakrypt-test-*

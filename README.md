@@ -1,26 +1,104 @@
-# SAKRYPT (Project 1179) — Post-Quantum Offline Desktop Encryption (`v1.0.0`)
+<div align="center">
 
-> **Experimental Notice:** SAKRYPT (`PQ1`) composes audited Rust cryptographic implementations of NIST FIPS 203 (`ML-KEM-1024`), NIST FIPS 204 (`ML-DSA-87`), `XChaCha20-Poly1305 secretstream`, `HKDF-SHA-256`, `AES-256-KW`, and `Argon2id v0x13` into a desktop application and custom container formats (`.sak`, `.sakvault`, `.sakkey`, `.saksig`, `.sakpub`). This software is **unaudited by an independent third-party** — read [docs/security-limitations.md](./docs/security-limitations.md) before relying on it for high-stakes workloads.
+<img src="./assets/branding/sakrypt-mark.svg" width="88" height="88" alt="SAKRYPT Logo" />
 
-## Core Features
+# SAKRYPT (`Project 1179`)
 
-- **Zero Telemetry / 100% Offline:** Zero network calls anywhere; strict Content Security Policy, self-hosted fonts, offline QR sheets, and signed offline `.sakupdate` package inspection.
-- **SAK ID (`M01`):** Dual separated keypairs per identity (`ML-KEM-1024` encryption + `ML-DSA-87` signing) sealed under Windows DPAPI + optional Argon2id secondary passphrase, canonical 64-char SHA-256 fingerprints, `.sakpub` export, and 3-part offline QR transport.
-- **Multi-Recipient & Password `.sak` Containers (`M02`, `M03`):** Bounded-memory (`<= 96 MiB` RSS overhead on `10 GiB` files) chunked AEAD streaming, folder tree preservation, collision-safe restoration (`Rename` / `Skip`), Privacy Mode opaque recipient tokens + size-padding buckets, and crash-safe `.tmp` atomic publishing.
-- **Secure Vaults `.sakvault` (`M05`):** Single-file encrypted storage with encrypted index, crash-safe atomic rewrites, `verify_vault_integrity`, inactivity auto-lock, and instant `Ctrl+L` key wipe.
-- **Key Guardian `.sakkey` (`M06`):** Passphrase + optional `ML-KEM-1024` recovery-recipient encrypted identity backups, printable offline paper recovery worksheets, and fresh-machine restore.
-- **Detached & Embedded `ML-DSA-87` Signatures (`M07`):** Sign any file (`.saksig`), inspect `.sak` signatures without decrypting, and export `.saksig.report` proofs clearly distinguishing `ValidVerified`, `ValidUnverified`, `Invalid`, and `Unsigned`.
-- **Code-Split Lattice Laboratory (`M10`):** Interactive Canvas 2D/3D basis & CVP visualizer, Toy LWE noise simulator, Toy LLL matrix reducer, real hardware FIPS 203/204 benchmark charts, and JSON/CSV export (`8.94 KB gz` lazy chunk).
+**Post-Quantum, Offline-First Desktop Encryption & Key Management (`v1.0.0`)**
 
-## Portable USB Quick-Start & Tradeoffs
+*Zero network requests · Zero webview cryptography · Windows DPAPI + NIST FIPS 203/204 (`PQ1`)*
 
-1. Extract `SAKRYPT-1.0.0-portable-win64.zip` onto a USB drive (contains `sakrypt-desktop.exe` and `sakrypt.portable`).
-2. Launching `sakrypt-desktop.exe` beside `sakrypt.portable` stores database metadata in `./sakrypt-data/`.
-3. **Important DPAPI Portability Tradeoff:** Windows DPAPI seals private key blobs to **your current Windows user account on that specific PC**. If you carry a portable USB stick to a *different* Windows computer or account, restore your identity from your **Key Guardian `.sakkey` backup** (`Key Guardian -> Restore`) — moving DPAPI `.bin` blobs alone across machines will not unseal without a `.sakkey` backup!
+[Architecture](./docs/architecture.md) · [Crypto Design](./docs/cryptographic-design.md) · [File Formats](./docs/file-format.md) · [Benchmarks](./docs/benchmarks.md) · [Threat Model](./docs/threat-model.md) · [Limitations](./docs/security-limitations.md)
 
-## Reproducible Local Verification & Build
+</div>
 
-Requirements: Windows 10/11 x64, Rust `1.92+` (`1.98.1` verified), Node.js `22+`, `pnpm 10+`, VS Build Tools C++ / Windows SDK (`makensis` bundled via Tauri).
+---
+
+> [!IMPORTANT]
+> **Experimental Cryptography Notice:** SAKRYPT composes audited Rust implementations of `ML-KEM-1024`, `ML-DSA-87`, `XChaCha20-Poly1305 secretstream`, `HKDF-SHA-256`, `AES-256-KW`, and `Argon2id v0x13` into custom desktop containers (`.sak`, `.sakvault`, `.sakkey`, `.saksig`, `.sakpub`). This software is **unaudited by an independent third party** — read [docs/security-limitations.md](./docs/security-limitations.md) before relying on it for high-stakes workloads.
+
+## Live Walkthrough & Interface Preview
+
+<div align="center">
+
+<img src="./assets/media/sakrypt-demo.gif" width="90%" alt="SAKRYPT Live Walkthrough Demo" />
+
+<sub><i>Real-time walkthrough of encrypting a file into an authenticated PQ1 <code>.sak</code> container (<a href="./assets/media/sakrypt-demo.mp4">download full HD MP4</a>).</i></sub>
+
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/media/overview.png" alt="SAKRYPT Overview Dashboard" />
+      <br />
+      <sub><b>Overview Dashboard</b> — SAK ID posture, backup alerts, quick actions & sanitized history</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/media/encrypt-mode.png" alt="SAKRYPT 7-Step Encrypt Flow" />
+      <br />
+      <sub><b>7-Step Encrypt Flow</b> — Personal, Multi-Recipient (up to 256 slots), and Argon2id Password modes</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Key Capabilities
+
+| Module | What It Does | Cryptographic Guarantees |
+| --- | --- | --- |
+| **SAK ID (`M01`)** | Dual keypairs per identity sealed with Windows DPAPI + optional Argon2id passphrase | Separate `ML-KEM-1024` (enc) & `ML-DSA-87` (sig); canonical 64-hex SHA-256 fingerprints |
+| **Encrypt & Share (`M02`/`M03`)** | Multi-recipient `.sak` v1 archives preserving folder trees & collision safety (`Rename`/`Skip`) | Bounded-memory streaming (`+48.3 MiB` RSS delta on `10 GiB`); authenticate-before-expose staging |
+| **Privacy Mode** | Strips plaintext recipient hints & filenames; aligns container sizes (`64 KiB`–`Pow-2`) | Random-nonce HKDF opaque recipient IDs + Privacy Mode history scrubbing |
+| **Secure Vaults (`M05`)** | Portable single-file `.sakvault` encrypted storage with crash-safe atomic rewrites | Argon2id → `AES-256-KW` CEK → encrypted item index, inactivity auto-lock & instant `Ctrl+L` wipe |
+| **Key Guardian (`M06`)** | Offline `.sakkey` encrypted identity backups & printable recovery kits | Optional `ML-KEM-1024` trusted recovery escrow + fresh-machine DPAPI restore |
+| **Signatures (`M07`)** | Detached `.saksig` & embedded `.sak` signatures + `.saksig.report` export | Clearly separates `ValidVerified`, `ValidUnverified`, `Invalid`, and `Unsigned` |
+| **Lattice Lab (`M10`)** | Code-split (`8.94 KB gz`) 2D/3D Canvas lattice geometry, Toy LWE/LLL sims & live CPU charts | Completely isolated from production key/container state |
+
+## Cryptographic Profile `PQ1`
+
+| Role | Primitive | Standard / Parameters |
+| --- | --- | --- |
+| **Asymmetric KEM** | `ML-KEM-1024` (`ml-kem 0.3.8`) | NIST FIPS 203 (Category 5, 256-bit post-quantum target) |
+| **Digital Signatures** | `ML-DSA-87` (`ml-dsa 0.1.3`) | NIST FIPS 204 (Category 5, pure/hedged deterministic checks) |
+| **Bulk Stream AEAD** | `XChaCha20-Poly1305 secretstream` (`dryoc 2.1.1`) | Chunked AEAD rekeying, ordering & truncation protection |
+| **Key Derivation / Wrap** | `Argon2id v0x13` + `HKDF-SHA-256` + `AES-256-KW` | Standard `m=256 MiB, t=4, p=2` (`640.6 ms` measured); RFC 5869 & RFC 3394 |
+| **Local Key Sealing** | Windows DPAPI (`CryptProtectData`) + SQLite `WAL` | Zero plaintext keys in database or webview |
+
+## Measured Hardware Metrics (`v1.0.0`)
+
+Measured directly on Windows 11 x64 (`AMD Ryzen 5 6600H`, NVMe QLC SSD) — see full tables and honest caveats in [docs/benchmarks.md](./docs/benchmarks.md):
+
+- **NSIS Installer / Portable ZIP:** `2.84 MiB` setup executable · `3.54 MiB` portable bundle
+- **Cold-Start Median (10 runs):** `50 ms` to interactive shell (`[434, 52, 51, 50, 48, 51, 50, 50, 58, 49]`)
+- **Stream AEAD Throughput:** `2.39 GiB/s` encrypt / `2.42 GiB/s` decrypt (in-memory 4 MiB Criterion); `413.3 MB/s` enc / `463.9 MB/s` dec (512 MiB disk SLC cache)
+- **`10 GiB` Streaming Overhead:** `+48.3 MiB` Peak RSS delta above baseline (`<= 96 MiB` budget)
+- **Webview JS Bundle:** `121.97 KB gz` initial shell · `8.94 KB gz` lazy Lattice Lab route · `0` external network requests verified via Chrome DevTools E2E
+
+## Repository Structure
+
+```text
+├── crates/sakrypt-core/     # Post-quantum cryptography, .sak/.sakvault/.sakkey/.saksig codecs, DPAPI, SQLite
+├── apps/desktop/
+│   ├── src/                 # React 18 + TypeScript 5 + pure CSS UI (zero cryptography)
+│   └── src-tauri/           # Thin Tauri 2 host, IPC commands, tray, NSIS hooks
+├── packages/shared/         # Zod schemas & shared typed IPC definitions
+├── research/lattice-lab/    # Standalone 2D/3D lattice reduction, LWE & LLL math module
+├── tests/
+│   ├── test-vectors/        # Official NIST ACVP FIPS 203/204 vectors + .sak v1 interoperability vectors
+│   ├── fuzz/                # libFuzzer target + seed corpus for .sak binary parser
+│   └── e2e/                 # Headless Chromium zero-network-egress verification
+└── docs/                    # Architecture, Crypto Design, Binary Spec, Key Management, Threat Model, Benchmarks
+```
+
+## Portable USB Mode & Reproducible Local Build
+
+Placing an empty `sakrypt.portable` file beside `sakrypt-desktop.exe` switches metadata storage to `./sakrypt-data/`. Because Windows DPAPI binds local key blobs to a specific Windows user SID, always export an offline Key Guardian `.sakkey` backup before transferring keys across machines.
+
+**Build & Verify From Source (Windows x64 — Rust `1.92+`, Node `22+`, `pnpm 10+`):**
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -31,8 +109,8 @@ cargo test --workspace --locked --release -- --test-threads=1
 pnpm --filter @sakrypt/desktop tauri build --bundles nsis
 ```
 
-See [docs/architecture.md](./docs/architecture.md), [docs/cryptographic-design.md](./docs/cryptographic-design.md), [docs/file-format.md](./docs/file-format.md), [docs/key-management.md](./docs/key-management.md), [docs/benchmarks.md](./docs/benchmarks.md), [docs/threat-model.md](./docs/threat-model.md), and [docs/offline-operation.md](./docs/offline-operation.md).
+## Documentation & License
 
-## License
-
-Licensed under the [MIT License](./LICENSE).
+- [System Architecture](./docs/architecture.md) · [Cryptographic Design](./docs/cryptographic-design.md) · [Binary Formats (`.sak` / `.saksig`)](./docs/file-format.md)
+- [Key Management](./docs/key-management.md) · [Offline Operation](./docs/offline-operation.md) · [Threat Model](./docs/threat-model.md) · [Security Limitations](./docs/security-limitations.md) · [Benchmarks](./docs/benchmarks.md) · [Dependencies](./docs/dependencies.md)
+- Released under the [MIT License](./LICENSE).
