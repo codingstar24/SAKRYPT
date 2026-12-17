@@ -4,6 +4,7 @@
 //! storage protection, `.sak` / `.sakvault` containers, and local metadata
 //! persistence reside strictly inside this crate.
 
+pub mod container;
 pub mod db;
 pub mod dpapi;
 pub mod envelope;
@@ -13,6 +14,7 @@ pub mod kdf;
 pub mod lab_bench;
 pub mod pqc;
 pub mod sakpub;
+pub mod signatures;
 pub mod stream;
 
 use std::path::{Path, PathBuf};
@@ -91,6 +93,38 @@ pub fn sweep_stale_temp_files(dir: &Path) -> SakResult<usize> {
         }
     }
     Ok(removed)
+}
+
+/// Returns `(current_working_set_bytes, peak_working_set_bytes)` for the active process (§5 P3/P4).
+#[cfg(windows)]
+#[allow(unsafe_code)]
+#[must_use]
+pub fn current_process_memory_bytes() -> (u64, u64) {
+    use std::mem::size_of;
+    use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows::Win32::System::Threading::GetCurrentProcess;
+
+    let mut counters = PROCESS_MEMORY_COUNTERS::default();
+    let cb = u32::try_from(size_of::<PROCESS_MEMORY_COUNTERS>()).unwrap_or(0);
+    counters.cb = cb;
+    // SAFETY: `GetCurrentProcess()` returns a pseudo-handle to the calling process and
+    // `counters` points to valid initialized stack storage of size `cb` bytes.
+    let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &raw mut counters, cb) };
+    if ok.as_bool() {
+        (
+            counters.WorkingSetSize as u64,
+            counters.PeakWorkingSetSize as u64,
+        )
+    } else {
+        (0, 0)
+    }
+}
+
+/// Non-Windows fallback returning `(0, 0)`.
+#[cfg(not(windows))]
+#[must_use]
+pub fn current_process_memory_bytes() -> (u64, u64) {
+    (0, 0)
 }
 
 #[cfg(test)]

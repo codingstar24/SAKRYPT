@@ -1,0 +1,7 @@
+{
+  "dsaSeedHex": "158b71701a1b70db90955935fa6822b7f1c97665ff6fd17f99458b20ec805e2f",
+  "fingerprint": "A9E9FC845AF64B3B6D3AD75B198B1FB31BCD4D3AB954F3123C0C00586255B33C",
+  "internalIdHex": "00e267f500be77794f3654587f02e436",
+  "kemSeedHex": "30bed65905d1d576844986cf7ac57e2e9f4075ead27e4c4b107ac7998f18a17c4464b10120fe77e8710a1c10db534c1e5a5a6f606c48210450476f0719850976",
+  "note": "Non-secret synthetic test-vector identity for automated interoperability checks ONLY."
+}
