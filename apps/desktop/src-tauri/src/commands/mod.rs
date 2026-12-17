@@ -15,6 +15,7 @@ use sakrypt_core::guardian::{
 };
 use sakrypt_core::identity::{ContactRecord, ImportContactOutcome, SakIdentitySummary};
 use sakrypt_core::kdf::ArgonPreset;
+use sakrypt_core::lab_bench::{LabBenchmarkResult, run_lab_benchmarks};
 use sakrypt_core::ops::{
     AppSettingsDto, InputPathSummary, OfflineUpdateCheckResult, SecurityAuditSummary,
     build_sanitized_diagnostics, build_security_audit_summary, inspect_input_paths, load_settings,
@@ -987,4 +988,10 @@ pub fn get_security_audit_summary(
 ) -> Result<SecurityAuditSummary, SakError> {
     let unlocked = state.unlocked_vault_ids().len();
     state.with_identity_mgr(|mgr| build_security_audit_summary(mgr, unlocked))
+}
+
+/// Runs isolated Lattice Laboratory ephemeral CPU benchmarks (`ML-KEM` & `ML-DSA`).
+#[tauri::command]
+pub fn run_lab_benchmarks_cmd(iterations: u32) -> Result<Vec<LabBenchmarkResult>, SakError> {
+    run_lab_benchmarks(iterations.clamp(1, 50))
 }

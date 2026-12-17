@@ -159,6 +159,7 @@ pub fn run() -> tauri::Result<()> {
             commands::preview_sakkey_backup_cmd,
             commands::restore_sakkey_backup_cmd,
             commands::get_security_audit_summary,
+            commands::run_lab_benchmarks_cmd,
         ])
         .run(tauri::generate_context!())
 }

@@ -5,9 +5,15 @@
     "types": ["vite/client", "vitest/globals"],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@lattice-lab/*": ["../../research/lattice-lab/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "../../research/lattice-lab/**/*.ts",
+    "vite.config.ts"
+  ],
   "references": [{ "path": "../../packages/shared" }]
 }

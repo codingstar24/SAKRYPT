@@ -66,6 +66,19 @@ Measured on `D:\` (`INTEL SSDPEKNW512GZL` QLC NVMe):
 | `Standard` *(default)* | `m=256 MiB, t=4, p=2` | **640.6 ms** *(≥ 500 ms target met)* |
 | `Paranoid` | `m=512 MiB, t=4, p=2` | **1,209.6 ms** |
 
+## Phase 7 Isolated Lattice Lab Suite (`sakrypt-cli lab-bench`, 5 iterations, Release)
+
+| Parameter Set | KeyGen | Encap / Sign | Decap / Verify | Est. Peak Working Set |
+| --- | --- | --- | --- | --- |
+| `ML-KEM-512` | 29.8 µs | 9.7 µs | 8.3 µs | 5.5 KiB |
+| `ML-KEM-768` | 17.7 µs | 5.2 µs | 8.7 µs | 6.2 KiB |
+| `ML-KEM-1024` *(PQ1)* | 21.6 µs | 7.3 µs | 10.8 µs | 7.1 KiB |
+| `ML-DSA-44` | 132.5 µs | 182.9 µs | 42.3 µs | 19.6 KiB |
+| `ML-DSA-65` | 177.9 µs | 154.1 µs | 57.3 µs | 21.1 KiB |
+| `ML-DSA-87` *(PQ1)* | 287.1 µs | 346.7 µs | 75.5 µs | 23.0 KiB |
+
+- **Code-split UI chunk (`vite build` 6.4.6):** `LatticeLabPage` = **8.94 KB gz** JS + **0.47 KB gz** CSS (loaded exclusively on navigation to `/lattice-lab`, leaving initial shell entry JS at `121.97 KB gz` ≤ `250 KB`).
+
 ## Phase 0 Measurement Details
 
 - **Bundle breakdown (`vite build` 6.4.6):** `index.html` 0.41 KB gz, `index.css` 5.76 KB gz, `react-vendor.js` 53.84 KB gz, `index.js` 36.63 KB gz, `LatticeLabPage.js` (lazy) 1.16 KB gz.

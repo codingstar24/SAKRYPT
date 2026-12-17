@@ -12,6 +12,7 @@ import {
   InputPathSummarySchema,
   JobProgressEventSchema,
   KeyBackupExportOutcomeSchema,
+  LabBenchmarkResultSchema,
   OfflineUpdateCheckResultSchema,
   OperationHistoryItemSchema,
   PackageInspectionSchema,
@@ -34,6 +35,7 @@ import {
   type InputPathSummary,
   type JobProgressEvent,
   type KeyBackupExportOutcome,
+  type LabBenchmarkResult,
   type OfflineUpdateCheckResult,
   type OperationHistoryItem,
   type PackageInspection,
@@ -569,4 +571,10 @@ export async function fetchSecurityAuditSummary(): Promise<SecurityAuditSummary 
   if (!isTauriRuntime()) return null;
   const raw = await invoke<unknown>("get_security_audit_summary");
   return SecurityAuditSummarySchema.parse(raw);
+}
+
+export async function runLabBenchmarks(iterations = 5): Promise<LabBenchmarkResult[]> {
+  if (!isTauriRuntime()) return [];
+  const raw = await invoke<unknown>("run_lab_benchmarks_cmd", { iterations });
+  return z.array(LabBenchmarkResultSchema).parse(raw);
 }

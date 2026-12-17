@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
+      "@lattice-lab": path.resolve(__dirname, "../../research/lattice-lab"),
     },
   },
   test: {
